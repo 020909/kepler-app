@@ -16,7 +16,7 @@ import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promi
 import path from 'node:path';
 
 /** The Keychain services Kepler writes; nothing else in the Keychain is touched. */
-export const KEPLER_SERVICES = ['kepler-provider-key', 'kepler-hub-token', 'kepler-kaggle', 'kepler-envelope-key'] as const;
+export const KEPLER_SERVICES = ['kepler-provider-key', 'kepler-hub-token', 'kepler-kaggle', 'kepler-envelope-key', 'kepler-account'] as const;
 
 export const DELETE_PHRASE = 'delete my profile';
 

@@ -5,7 +5,8 @@ import { TEMPOS, TEMPO_LABELS } from '@renderer/design/shell';
 import { visibleWindow } from '@renderer/design/virtual-list';
 import { useKeplerStore } from '@renderer/state/store';
 import { selectionOf } from '@renderer/state/selection';
-import { ACTIONS_EVENT } from '@renderer/state/keys';
+import { OPEN_PALETTE_EVENT } from './CommandPalette';
+import { useAgentActivity } from '@renderer/state/agent-activity';
 import { changedSince, iterationLine } from '../../../shared/iteration';
 
 /**
@@ -129,21 +130,44 @@ export function IterationStrip({ context, minimal = false, right }: { readonly c
       )}
 
       {minimal || change === null ? null : <span className="strip-change mono" data-change>{change}</span>}
+      <AgentLivePill />
       <button
         type="button"
         className="strip-search"
-        data-strip-action="actions"
-        aria-keyshortcuts="Meta+Shift+K Control+Shift+K"
-        onClick={() => window.dispatchEvent(new CustomEvent(ACTIONS_EVENT))}
+        data-strip-action="palette"
+        aria-label="Commands"
+        aria-keyshortcuts="Meta+K Control+K"
+        onClick={() => window.dispatchEvent(new CustomEvent(OPEN_PALETTE_EVENT))}
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
           <circle cx="7" cy="7" r="4.5" />
           <path d="m10.5 10.5 3 3" />
         </svg>
         <span>Commands</span>
-        <kbd className="strip-key" data-strip-command-key>⌘⇧K</kbd>
+        <kbd className="strip-key" data-strip-command-key>⌘K</kbd>
       </button>
       {right}
     </div>
+  );
+}
+/** While the agent answers and Home is not in front: what it is doing, and one press back to it. */
+function AgentLivePill(): JSX.Element | null {
+  const activity = useAgentActivity();
+  const onHome = useKeplerStore((state) => state.station === 'loop');
+  if (onHome || activity.prompt === null || (!activity.running && !activity.unread)) return null;
+  return (
+    <button
+      type="button"
+      className="agent-live-pill"
+      data-agent-live={activity.running ? 'running' : 'answered'}
+      title={activity.prompt}
+      onClick={() => {
+        useAgentActivity.getState().set({ unread: false });
+        useKeplerStore.getState().setStation('loop');
+      }}
+    >
+      {activity.running ? <span className="agent-live-pill-spin" aria-hidden="true" /> : <span className="rail-task-mark" data-status="done" data-unread="yes" aria-hidden="true" />}
+      <span className="agent-live-pill-text">{activity.running ? `Agent · ${activity.prompt}` : 'Agent answered'}</span>
+    </button>
   );
 }

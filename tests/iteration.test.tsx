@@ -272,7 +272,7 @@ describe('the strip', () => {
     expect(container.querySelectorAll('.strip-iteration').length).toBe(0);
     // The top bar opens the commands palette, so it names that rather than runs it cannot find.
     expect(container.querySelector('.strip-search span')?.textContent).toBe('Commands');
-    expect(container.querySelector('[data-strip-command-key]')?.textContent).toBe('⌘⇧K');
+    expect(container.querySelector('[data-strip-command-key]')?.textContent).toBe('⌘K');
   });
 
   it('renders one row per iteration and selects the one a person presses', () => {

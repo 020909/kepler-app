@@ -1,3 +1,4 @@
+import { ServiceMark } from './ServiceMark';
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import type { McpPreset, McpServerView } from '../../../shared/mcp';
 import type { SkillPacksView, SkillUrlReview, SkillView } from '../../../shared/skills';
@@ -60,6 +61,7 @@ export function McpSection(): JSX.Element {
           {list.servers.map((server) => (
             <SettingsRow
               key={server.id}
+              leading={<ServiceMark id={server.preset ?? null} />}
               title={
                 <span className="tools-name">
                   <span className="tools-dot" data-on={server.enabled ? 'yes' : 'no'} aria-hidden="true" />
@@ -100,6 +102,7 @@ export function McpSection(): JSX.Element {
           {presets.map((preset) => (
             <SettingsRow
               key={preset.id}
+              leading={<ServiceMark id={preset.id} />}
               title={
                 <span className="tools-name">
                   <span className="tools-dot" data-on="no" aria-hidden="true" />

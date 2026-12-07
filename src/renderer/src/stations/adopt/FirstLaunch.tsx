@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
+import { useAccount } from '@renderer/state/account';
+import { SignInPanel } from '@renderer/components/AccountSettings';
+import { KeplerMark } from '@renderer/components/KeplerMark';
+import { BrandIcon } from '@renderer/components/BrandIcon';
+import { Activity, Box, Database, Folder, GitBranch, Keyboard, SquareTerminal } from 'lucide-react';
 import { readStacks, saveStacks, STACKS, stacksFromScan, type StackId } from '@renderer/design/stacks';
 import { useSettingValue, writeSettingValue } from '@renderer/state/appearance';
 import {
@@ -88,17 +93,47 @@ export function FirstLaunch({
     });
   };
 
+  /**
+   * Step one is the account, shown only where the window can sign in and nobody has answered yet
+   * (signed in, or chose to stay local). Step two is the stack and what is on this Mac.
+   */
+  const canSignIn = typeof window !== 'undefined' && typeof window.kepler?.accountStatus === 'function';
+  const account = useAccount((state) => state.account);
+  const refreshAccount = useAccount((state) => state.refresh);
+  useEffect(() => {
+    if (canSignIn) void refreshAccount();
+  }, [canSignIn, refreshAccount]);
+  const [step, setStep] = useState<'account' | 'stack'>('account');
+  const showAccount = canSignIn && step === 'account' && (account === null || account.state === 'signed-out');
+  const ollama = useOllamaModels();
+  const storedName = useSettingValue('appearance.name');
+
   const remove = (id: string): void => {
     setRemoved((current) => (current.includes(id) ? current : [...current, id]));
     onRemove?.(id);
   };
 
+  if (showAccount) {
+    return (
+      <section className="adopt adopt-welcome" data-adopt="account" aria-label="Welcome">
+        <div className="adopt-welcome-card">
+          <KeplerMark size={40} title="" className="adopt-welcome-mark" />
+          <h1 className="adopt-welcome-title">Welcome to Kepler</h1>
+          <p className="adopt-welcome-sub">The workbench for physical AI, by Kyros Labs.</p>
+          {account === null ? <p className="adopt-welcome-sub">Checking this Mac…</p> : <SignInPanel onDone={() => setStep('stack')} />}
+        </div>
+        <StepDots step={0} />
+      </section>
+    );
+  }
+
   return (
     <section className="adopt" data-adopt={report === null ? 'reading' : empty ? 'empty' : 'found'} aria-label="Adoption">
-      <header className="adopt-head">
+      <header className="adopt-head adopt-card">
         <div className="adopt-brand">
-          <span className="adopt-dot" aria-hidden="true" />
+          <KeplerMark size={20} small title="" />
           <span className="adopt-wordmark">Kepler</span>
+          {account?.state === 'signed-in' ? <span className="adopt-signed">{account.user.email ?? account.user.name}</span> : null}
         </div>
         <h1 className="adopt-title">What do you work with?</h1>
         <p className="adopt-intro">Tick any. Home&apos;s examples follow your answer, and you can change it in Settings.</p>
@@ -129,7 +164,7 @@ export function FirstLaunch({
             data-adopt-name
             placeholder="Your first name"
             autoComplete="given-name"
-            defaultValue={useSettingValue('appearance.name')}
+            defaultValue={storedName}
             onBlur={(event) => writeSettingValue('appearance.name', event.currentTarget.value.trim())}
             onKeyDown={(event) => {
               if (event.key === 'Enter') writeSettingValue('appearance.name', event.currentTarget.value.trim());
@@ -137,6 +172,14 @@ export function FirstLaunch({
           />
         </label>
       </header>
+
+      <section className="adopt-card adopt-found" aria-label="Found on this Mac">
+      {ollama === null || ollama.length === 0 ? null : (
+        <p className="adopt-ollama" data-adopt-ollama={ollama.length}>
+          <BrandIcon brand="ollama" size={14} />
+          {`Ollama is running with ${String(ollama.length)} model${ollama.length === 1 ? '' : 's'}. The agent can use ${ollama.length === 1 ? 'it' : 'them'} from Home.`}
+        </p>
+      )}
 
       <h2 className="adopt-found-title" data-adopt-found>
         {report === null ? 'Reading this Mac' : empty ? 'Nothing found on this Mac' : 'Found on this Mac'}
@@ -166,6 +209,9 @@ export function FirstLaunch({
         <ul className="adopt-rows">
           {rows.map((row) => (
             <li className="adopt-row" key={row.id} data-source={row.source}>
+              <span className="adopt-row-icon" aria-hidden="true">
+                <SourceIcon source={row.source} label={row.label} />
+              </span>
               {/* Beta: one line per find; where it is and what Kepler makes of it are on hover. */}
               <p className="adopt-row-label" title={`${row.detail}\n${row.inference}`}>{row.label}</p>
               <p className="adopt-row-detail mono k-visually-hidden">{row.detail}</p>
@@ -204,6 +250,8 @@ export function FirstLaunch({
           ))}
         </ul>
       ) : null}
+
+      </section>
 
       <footer className="adopt-foot">
         <div className="adopt-foot-notes">
@@ -247,12 +295,51 @@ export function FirstLaunch({
                 Open a folder
               </button>
             )}
-            <button type="button" className="adopt-done" onClick={() => onDone?.()}>
+            <button type="button" className="adopt-done" data-adopt-done onClick={() => onDone?.()}>
               {empty ? 'Continue' : `Keep ${rows.length} and continue`}
             </button>
           </div>
         )}
       </footer>
+      {canSignIn ? <StepDots step={1} /> : null}
     </section>
   );
+}
+
+function StepDots({ step }: { readonly step: number }): JSX.Element {
+  return (
+    <div className="adopt-steps" aria-hidden="true">
+      {[0, 1].map((one) => (
+        <span key={one} className="adopt-step" data-on={one === step ? 'yes' : 'no'} />
+      ))}
+    </div>
+  );
+}
+
+/** The Ollama on this Mac, asked once: its model names, or null while asking or when absent. */
+function useOllamaModels(): readonly string[] | null {
+  const [models, setModels] = useState<readonly string[] | null>(null);
+  useEffect(() => {
+    const bridge = typeof window === 'undefined' ? undefined : window.kepler;
+    if (typeof bridge?.agentOllama !== 'function') return undefined;
+    let live = true;
+    void bridge
+      .agentOllama()
+      .then((probe) => {
+        if (live) setModels(probe.state === 'detected' ? probe.models.map((model) => model.name) : []);
+      })
+      .catch(() => {
+        if (live) setModels([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return models;
+}
+
+/** One glyph per kind of find, so the list reads at a glance. */
+function SourceIcon({ source, label }: { readonly source: string; readonly label: string }): JSX.Element {
+  const Glyph = /dataset/i.test(label) ? Database : ({ datasets: Database, 'model-cache': Box, outputs: Activity, repository: GitBranch, 'shell-history': SquareTerminal, keybindings: Keyboard }[source] ?? Folder);
+  return <Glyph size={16} strokeWidth={1.6} />;
 }

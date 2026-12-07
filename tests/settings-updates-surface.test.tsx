@@ -49,7 +49,7 @@ describe('the update row in Settings', () => {
     const checkForUpdate = vi.fn(async () => ({ status: 'offline', sentence }));
     bridge({ checkForUpdate, revealUpdate: async () => ({ ok: false, sentence: 'no dmg' }) });
 
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-updates" onClose={() => undefined} />));
     await settle();
     const row = container.querySelector('[data-settings-check-update]') as HTMLButtonElement | null;
     expect(row).not.toBeNull();
@@ -64,7 +64,7 @@ describe('the update row in Settings', () => {
 
   it('says there is no channel at all when this build exposes no check', async () => {
     bridge({});
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-updates" onClose={() => undefined} />));
     await settle();
     expect(container.querySelector('[data-settings-check-update]')).toBeNull();
     expect((container.querySelector('[data-settings-update-unavailable]')?.textContent ?? '').trim()).toContain('no update channel');

@@ -43,7 +43,7 @@ import {
   keyFromEnvironment,
   meterWith,
 } from '../../shared/agent.ts';
-import type { PayloadClass } from '../../shared/ai.ts';
+import { CLASS_ORDER, type PayloadClass } from '../../shared/ai.ts';
 import { EgressRefusal, TransmitFailure, transmit, transmitStream, type TransmitRequest } from '../ai/egress.ts';
 import type { Ledger } from '../ai/ledger.ts';
 import { buildAnthropicRequest, AnthropicStream, readAnthropicReply } from './wire/anthropic.ts';
@@ -234,9 +234,27 @@ function malformedRefusal(error: MalformedToolCall): AgentRefusal {
   });
 }
 
+/**
+ * A model served on this Mac (Ollama or LM Studio on a loopback address) is not egress: the prompt never
+ * leaves the machine, so the outbound ceiling that protects a project from a hosted model does not stop
+ * it. It still never carries a secret: the ceiling rises to raw and no further (7 Dec 2026).
+ */
+export function effectiveCeiling(provider: { readonly kind: string; readonly baseUrl: string }, ceiling: PayloadClass): PayloadClass {
+  if (provider.kind !== 'local') return ceiling;
+  let host = '';
+  try {
+    host = new URL(provider.baseUrl).hostname;
+  } catch {
+    return ceiling;
+  }
+  const loopback = host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+  if (!loopback) return ceiling;
+  return CLASS_ORDER.indexOf(ceiling) >= CLASS_ORDER.indexOf('raw') ? ceiling : 'raw';
+}
+
 function transmitRequestOf(options: TurnOptions, wire: WireRequest, deps: GatewayDeps): TransmitRequest {
   const policy = {
-    ceiling: options.ceiling,
+    ceiling: effectiveCeiling(options.provider, options.ceiling),
     providers: [options.provider.kind],
     model: options.provider.model,
     baseUrl: options.provider.baseUrl,

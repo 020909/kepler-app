@@ -301,9 +301,11 @@ export function LoopStation(): JSX.Element {
    * sentence rather than a hunt for the field. A person who comes back to read a finished run is
    * not typing, so their keys stay the application's.
    */
+  const onHome = useKeplerStore((state) => state.station === 'loop');
   useEffect(() => {
-    if (phase === 'idle') field.current?.focus();
-  }, [phase]);
+    // Home stays mounted behind other pages, so arriving back counts as arriving.
+    if (phase === 'idle' && onHome) field.current?.focus();
+  }, [phase, onHome]);
 
   /**
    * Both worlds, costed once, by stepping one episode of each on this machine.

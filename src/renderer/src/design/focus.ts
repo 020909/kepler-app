@@ -23,7 +23,7 @@ export const FOCUSABLE_SELECTOR =
 /** The tab stops inside a root, in document order. Elements rendered but hidden are not stops. */
 export function focusablesIn(root: HTMLElement | Document = document): readonly HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-    (element) => !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true' && element.tabIndex >= 0,
+    (element) => !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true' && element.tabIndex >= 0 && element.closest('[inert]') === null,
   );
 }
 

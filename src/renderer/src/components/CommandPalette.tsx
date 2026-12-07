@@ -1,3 +1,6 @@
+import { Activity, AlertTriangle, ArrowLeft, ArrowRight, Bot, Bug, Compass, CornerDownLeft, Database, FileCode2, FolderOpen, Keyboard, LayoutGrid, MessageSquare, PanelLeft, Plug, Plus, Settings, Sparkles, UserRound, Wand2, type LucideIcon } from 'lucide-react';
+import { StationGlyph } from './Glyphs';
+import type { StationId } from '@renderer/design/shell';
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { PALETTE_KIND_LABELS, PALETTE_KINDS, searchPalette, type PaletteItem } from '@renderer/design/palette';
 import './command-palette.css';
@@ -15,6 +18,9 @@ import './command-palette.css';
  * registered, which is how this surface once closed on a stale row. The ref carries what the key
  * means right now.
  */
+/** Anything that wants the palette open (the Commands field in the top bar) sends this. */
+export const OPEN_PALETTE_EVENT = 'kepler:open-palette';
+
 export function CommandPalette(props: {
   readonly open: boolean;
   readonly items: readonly PaletteItem[];
@@ -119,6 +125,9 @@ export function CommandPalette(props: {
                         onMouseEnter={() => setCursor(row)}
                         onClick={() => props.onChoose(item)}
                       >
+                        <span className="palette-icon" aria-hidden="true">
+                          <PaletteIcon item={item} />
+                        </span>
                         <span className="palette-label">{item.label}</span>
                         {item.detail === undefined ? null : <span className="palette-detail">{item.detail}</span>}
                       </div>
@@ -135,4 +144,37 @@ export function CommandPalette(props: {
       </div>
     </div>
   );
+}
+
+/** A glyph per row, as Cursor's quick open draws one: by kind, and for actions by what they open. */
+function PaletteIcon({ item }: { readonly item: PaletteItem }): JSX.Element {
+  const size = 15;
+  const stroke = 1.6;
+  if (item.kind === 'action') {
+    const id = item.id;
+    if (id.startsWith('go:')) return <StationGlyph station={id.slice(3) as StationId} />;
+    if (id.startsWith('task:')) return <MessageSquare size={size} strokeWidth={stroke} />;
+    if (id.startsWith('skill:')) return <Sparkles size={size} strokeWidth={stroke} />;
+    if (id.startsWith('mcp:')) return <Plug size={size} strokeWidth={stroke} />;
+    if (id.startsWith('preset:')) return <LayoutGrid size={size} strokeWidth={stroke} />;
+    const byId: Record<string, LucideIcon> = {
+      'new-task': Plus,
+      'open-folder': FolderOpen,
+      settings: Settings,
+      wizard: Wand2,
+      report: Bug,
+      shortcuts: Keyboard,
+      sidebar: PanelLeft,
+      agent: MessageSquare,
+      back: ArrowLeft,
+      forward: ArrowRight,
+      tour: Compass,
+      'sign-in': UserRound,
+    };
+    const Glyph = byId[id] ?? CornerDownLeft;
+    return <Glyph size={size} strokeWidth={stroke} />;
+  }
+  const byKind: Record<string, LucideIcon> = { file: FileCode2, run: Activity, dataset: Database, embodiment: Bot, signal: AlertTriangle };
+  const Glyph = byKind[item.kind] ?? CornerDownLeft;
+  return <Glyph size={size} strokeWidth={stroke} />;
 }

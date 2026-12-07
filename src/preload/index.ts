@@ -876,6 +876,34 @@ const bridge: KeplerBridge = {
   agentOllama() {
     return ipcRenderer.invoke('kepler:agent:ollama');
   },
+  accountStatus() {
+    return ipcRenderer.invoke('kepler:account:status');
+  },
+  accountMethods() {
+    return ipcRenderer.invoke('kepler:account:methods');
+  },
+  accountEmail(request) {
+    return ipcRenderer.invoke('kepler:account:email', request);
+  },
+  accountVerify(request) {
+    return ipcRenderer.invoke('kepler:account:verify', request);
+  },
+  accountOAuth(provider) {
+    return ipcRenderer.invoke('kepler:account:oauth', provider);
+  },
+  accountLocal() {
+    return ipcRenderer.invoke('kepler:account:local');
+  },
+  accountSignOut() {
+    return ipcRenderer.invoke('kepler:account:sign-out');
+  },
+  onAccountChanged(listener) {
+    const handler = (_event: unknown, account: Parameters<typeof listener>[0]): void => listener(account);
+    ipcRenderer.on('kepler:account:changed', handler);
+    return () => {
+      ipcRenderer.removeListener('kepler:account:changed', handler);
+    };
+  },
   dataVideos(request) {
     return ipcRenderer.invoke('kepler:data:videos', request);
   },

@@ -24,7 +24,25 @@ import type { DatasetState } from '@renderer/state/episodes';
  * Deleting it is what makes "every station's first state offers a control" a fact rather than a
  * coincidence of which stations happened to be built.
  */
+/**
+ * Home stays mounted behind every other page, in the same place in the tree, so a conversation with the
+ * agent keeps streaming while a person looks at Data or Code; the sidebar and status bar show it
+ * working and take them back with one press. Hidden and inert while another page is in front.
+ */
 export function StationSurface(): JSX.Element {
+  const id = useKeplerStore((state) => state.station);
+  const onHome = id === 'loop';
+  return (
+    <>
+      {onHome ? null : <StationBody />}
+      <div className="station-keep" data-station-keep={onHome ? 'shown' : 'kept'} hidden={!onHome} inert={onHome ? undefined : true}>
+        <LoopStation />
+      </div>
+    </>
+  );
+}
+
+function StationBody(): JSX.Element {
   const station = stationById(useKeplerStore((state) => state.station));
   const behind = useKeplerStore((state) => state.stationBehind);
   const dataset = useKeplerStore((state) => state.dataset);

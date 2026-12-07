@@ -291,7 +291,55 @@ const STRANGER_SCENES = Object.fromEntries(
   ),
 );
 
+/**
+ * The 7 Dec 2026 overhaul: every surface it rebuilt, at both sizes and in both themes, plus the open
+ * menus and popovers that used to draw transparent. `--overhaul` is not a flag; name the scenes, or
+ * pass the prefix `ov-` through a shell glob of the manifest.
+ */
+const OV_SAMPLE = path.resolve('examples/datasets/ros2-arm-takes');
+const OV_BASE = {
+  home: { station: 'loop', settle: 1800 },
+  code: { station: 'code', params: { project: path.resolve('fixtures/demo'), file: path.resolve('fixtures/demo/config/train_diffusion_unet_real_image_workspace.yaml') }, settle: 3500 },
+  'code-empty': { station: 'code', settle: 1500 },
+  data: { station: 'data', dataset: OV_SAMPLE, clicks: ['wait:3300'], settle: 2500 },
+  'data-v3': { station: 'data', dataset: V3_PUSHT, clicks: ['wait:4500'], settle: 3000 },
+  'data-sort': { station: 'data', dataset: OV_SAMPLE, clicks: ['wait:3300', '[data-data-sort]', 'wait:600'], waitUntil: "document.querySelector('[data-data-sort-option]') !== null", waitLimitMs: 4000, settle: 1200 },
+  'data-more': { station: 'data', dataset: OV_SAMPLE, clicks: ['wait:3300', '[data-data-more]', 'wait:600'], waitUntil: "document.querySelector('[data-filter-skew]') !== null", waitLimitMs: 4000, settle: 1200 },
+  'settings-appearance': { station: 'loop', clicks: ['[data-rail-settings]', 'wait:900'], settle: 1500 },
+  'settings-models': { station: 'loop', clicks: ['[data-rail-settings]', 'wait:900', '[data-settings-goto="settings-model"]', 'wait:1600'], settle: 1500 },
+  'settings-provider-open': { station: 'loop', clicks: ['[data-rail-settings]', 'wait:900', '[data-settings-goto="settings-model"]', 'wait:1600', '[data-provider-manual] > summary', 'wait:500', '[aria-label="Provider"]', 'wait:700'], settle: 1200 },
+  'settings-cloud-open': { station: 'loop', clicks: ['[data-rail-settings]', 'wait:900', '[data-settings-goto="settings-model"]', 'wait:1600', '[data-provider-cloud] > summary', 'wait:500'], settle: 1200 },
+  'start-open': { station: 'loop', clicks: ['wait:600', '.rail-start-head', 'wait:500'], settle: 900 },
+  'settings-mcp': { station: 'loop', clicks: ['[data-rail-settings]', 'wait:900', '[data-settings-goto="settings-mcp"]', 'wait:1200'], settle: 1500 },
+  'settings-profile': { station: 'loop', clicks: ['[data-rail-settings]', 'wait:900', '[data-settings-goto="settings-profile"]', 'wait:1200'], settle: 1500 },
+  signin: { station: 'loop', clicks: ['wait:800', '[data-rail-account]', 'wait:1500'], settle: 1500 },
+  more: { station: 'loop', clicks: ['wait:600', '[data-rail-more-toggle]', 'wait:500'], settle: 900 },
+  palette: { station: 'loop', clicks: ['wait:600', '[data-strip-action="palette"]', 'wait:500'], settle: 900 },
+  'ask-nomodel': { station: 'loop', clicks: ['wait:1800', '[data-loop-intent-option="ask"]'], typeInto: ['#loop-sentence', 'hey man whats up', 'submit'], afterSubmit: 3500, settle: 1500 },
+  tour: { station: 'loop', storage: { 'kepler.tour': 'start' }, clicks: ['wait:2200'], settle: 1500 },
+  // A real answer from the Ollama on this Mac: pick its first model from the setup card, then look away.
+  'ask-ollama-away': { station: 'loop', clicks: ['wait:1800', '[data-loop-intent-option="ask"]'], typeInto: ['#loop-sentence', 'Write twelve numbered tips for collecting clean robot demonstrations.', 'submit'], afterSubmit: 2500, waitFor: '[data-model-setup-use]', then: ['[data-model-setup-use]', 'wait:2500', '[data-station="data"]', 'wait:1500'], settle: 600 },
+  'ask-ollama-3s': { station: 'loop', clicks: ['wait:1800', '[data-loop-intent-option="ask"]'], typeInto: ['#loop-sentence', 'Write twelve numbered tips for collecting clean robot demonstrations.', 'submit'], afterSubmit: 2500, waitFor: '[data-model-setup-use]', then: ['[data-model-setup-use]', 'wait:700'], settle: 300 },
+  'ask-ollama-done': { station: 'loop', clicks: ['wait:1800', '[data-loop-intent-option="ask"]'], typeInto: ['#loop-sentence', 'In one sentence, what is a robot policy?', 'submit'], afterSubmit: 2500, waitFor: '[data-model-setup-use]', then: ['[data-model-setup-use]', 'wait:25000'], settle: 800 },
+  'first-launch': { adopt: true, rows: '[data-signin-email], [data-signin-local]', heading: '.adopt-welcome-title', settle: 4000 },
+  'first-launch-stack': { adopt: true, clicks: ['wait:3000', '[data-signin-local]', 'wait:2500'], rows: '[data-adopt] li', heading: '.adopt-title', settle: 2500 },
+  train: { station: 'train', settle: 1800 },
+  evaluate: { station: 'evaluate', modelTests: 'none', settle: 2500 },
+  project: { station: 'project', settle: 1800 },
+  record: { station: 'record', settle: 1800 },
+  visualise: { station: 'visualise', settle: 1800 },
+  replay: { station: 'replay', settle: 1800 },
+};
+const OVERHAUL_SCENES = Object.fromEntries(
+  Object.entries(OV_BASE).flatMap(([key, scene]) =>
+    BETA_SIZES.flatMap(([label, width, height]) =>
+      BETA_THEMES.map((theme) => [`ov-${key}-${label}-${theme}`, { size: [width, height], theme, rows: '.rail-station[data-station]', storage: { 'kepler.tour': 'done' }, ...scene }]),
+    ),
+  ),
+);
+
 const SCENES = {
+  ...OVERHAUL_SCENES,
   ...STATION_SCENES,
   ...GALLERY_SCENES,
   ...BETA_SCENES,
@@ -1365,6 +1413,18 @@ async function capture(name) {
         await sleep(200);
       }
     }
+    /** Presses after the awaited element appears (7 Dec 2026: pick a model, then look away). */
+    for (const selector of scene.then ?? []) {
+      if (selector.startsWith('wait:')) {
+        await sleep(Number(selector.slice(5)));
+        continue;
+      }
+      await click(webContents, selector);
+      if (process.env['KEPLER_CAPTURE_DEBUG'] === '1') {
+        log(`then ${selector}: ${await webContents.executeJavaScript(`(() => { const all = document.querySelectorAll(${JSON.stringify(selector)}); return 'task=' + String(document.querySelector('[data-rail-agent-task]') !== null) + ' pill=' + String(document.querySelector('[data-agent-live]')?.getAttribute('data-agent-live') ?? null) + ' · ' + all.length + ' match; ' + [...all].map((e) => (e.textContent || '').slice(0, 60) + (e.disabled ? ' [disabled]' : '') + (e.closest('[inert]') ? ' [inert]' : '')).join(' | '); })()`)}`);
+      }
+      await sleep(SETTLE_MS / 3);
+    }
     /** A station taller than the window: the scene says which part of it the frame is of. */
     if (scene.scrollTo !== undefined) {
       /**
@@ -1471,6 +1531,8 @@ async function capture(name) {
     await sleep(SETTLE_MS);
 
     webContents.startPainting();
+    /** 7 Dec 2026: a full invalidation, so regions changed while painting was held are drawn, not reused. */
+    webContents.invalidate();
     for (let waited = 0; frame === null && waited < 5000; waited += 100) await sleep(100);
     if (frame === null) throw new Error(`scene ${name}: the window painted nothing after painting started`);
     /** Let the first frame settle into the composed one before the probe and the picture are taken. */

@@ -1,4 +1,5 @@
 import { useKeplerStore } from './store';
+import type { StationId } from '@renderer/design/shell';
 import { useWorkbench } from './workbench';
 
 /** The folders this window has opened, newest first. The context bar's project picker reads it. */
@@ -57,16 +58,17 @@ export async function readRoot(root: string): Promise<boolean> {
  * The picker and the context bar's recent projects both go through here, so a folder opened from
  * the bar lands on the same station a folder opened from the button would.
  */
-export async function openRootAt(root: string): Promise<boolean> {
+export async function openRootAt(root: string, options: { readonly land?: StationId } = {}): Promise<boolean> {
   const read = await readRoot(root);
-  useKeplerStore.getState().setStation(read ? 'visualise' : 'code');
+  useKeplerStore.getState().setStation(options.land ?? (read ? 'visualise' : 'code'));
   return read;
 }
 
-export async function openFolderFlow(): Promise<void> {
+/** `land` names the page to finish on (first launch finishes on Home); by default, where the folder's contents belong. */
+export async function openFolderFlow(options: { readonly land?: StationId } = {}): Promise<void> {
   const root = await chooseFolder();
   if (root === null) return;
-  await openRootAt(root);
+  await openRootAt(root, options);
 }
 
 /**

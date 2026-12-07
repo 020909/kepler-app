@@ -41,7 +41,10 @@ import { CredentialsPanel } from './components/CredentialsPanel';
 import { ConsentPanel } from './components/ConsentPanel';
 import { CrashNotice } from './components/CrashNotice';
 import { SafeModeNotice } from './components/SafeModeNotice';
-import { CommandPalette } from './components/CommandPalette';
+import { CommandPalette, OPEN_PALETTE_EVENT } from './components/CommandPalette';
+import { AccountSheet } from './components/AccountSettings';
+import { useAccount } from './state/account';
+import { SpotlightTour, startTour, TOUR_KEY } from './components/SpotlightTour';
 import { RightDock } from './components/RightDock';
 import { paletteIndex, PALETTE_KIND_STATIONS } from './design/palette';
 import { paletteKeyFor } from './design/shortcuts';
@@ -242,6 +245,8 @@ export function App(): JSX.Element {
    * flag, so nothing it captured can go stale.
    */
   const [credentials, setCredentials] = useState(false);
+  /** The settings page asked for, so a link to Models or Profile opens on that page. */
+  const [settingsSection, setSettingsSection] = useState<string | null>(null);
   useEffect(() => {
     const bridge = typeof window === 'undefined' ? undefined : window.kepler;
     if (bridge?.onOpenCredentials === undefined) return;
@@ -254,9 +259,9 @@ export function App(): JSX.Element {
   }, []);
   useEffect(() => {
     const open = (event: Event): void => {
-      setCredentials(true);
       const section = (event as CustomEvent<{ section?: string } | null>).detail?.section;
-      if (section !== undefined) window.setTimeout(() => document.getElementById(section)?.scrollIntoView({ block: 'start' }), 60);
+      setSettingsSection(section ?? null);
+      setCredentials(true);
     };
     window.addEventListener('kepler:open-settings', open);
     return () => window.removeEventListener('kepler:open-settings', open);
@@ -383,6 +388,8 @@ export function App(): JSX.Element {
       { id: 'shortcuts', label: 'Keyboard shortcuts', detail: '?', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-shortcuts' } })) },
       { id: 'sidebar', label: 'Show or hide the sidebar', detail: '⌘B', run: () => toggleSidebar() },
       { id: 'agent', label: 'Ask the agent', detail: '⌘J', run: () => focusAsk() },
+      { id: 'tour', label: 'Replay the tour', detail: 'Help', run: () => startTour() },
+      { id: 'sign-in', label: 'Sign in to Kepler', detail: 'Account', run: () => useAccount.getState().openSheet() },
       { id: 'back', label: 'Back', detail: '⌘[', run: () => goBack() },
       { id: 'forward', label: 'Forward', detail: '⌘]', run: () => goForward() },
     ];
@@ -497,7 +504,12 @@ export function App(): JSX.Element {
       else setPaletteOpen((open) => !open);
     };
     window.addEventListener('keydown', onKey, { capture: true });
-    return () => window.removeEventListener('keydown', onKey, { capture: true });
+    const onOpen = (): void => setPaletteOpen(true);
+    window.addEventListener(OPEN_PALETTE_EVENT, onOpen);
+    return () => {
+      window.removeEventListener('keydown', onKey, { capture: true });
+      window.removeEventListener(OPEN_PALETTE_EVENT, onOpen);
+    };
   }, []);
   // ⌘B shows and hides the sidebar, as in Cursor and VS Code. Caught before the station keys so the
   // bare B (bisect) is untouched and the accelerator never reaches it.
@@ -611,10 +623,14 @@ export function App(): JSX.Element {
           <FirstLaunch
             report={adoption.report}
             progress={adoption.progress}
-            onDone={adoption.dismiss}
-            onOpenFolder={() => {
+            onDone={() => {
+              finishOnboarding();
               adoption.dismiss();
-              void openFolderFlow();
+            }}
+            onOpenFolder={() => {
+              finishOnboarding();
+              adoption.dismiss();
+              void openFolderFlow({ land: 'loop' });
             }}
             onOpenSample={openSample}
             onOpenDataset={(folder) => {
@@ -622,9 +638,10 @@ export function App(): JSX.Element {
               // that shows the episodes: the same reader the picker uses, on a folder the product
               // has already proved it can read, and then the table over it rather than the Code
               // station a first launch happens to open on.
+              finishOnboarding();
               adoption.dismiss();
               const store = useKeplerStore.getState();
-              store.setStation('visualise');
+              store.setStation('data');
               void store.openDataset(folder);
             }}
           />
@@ -639,7 +656,9 @@ export function App(): JSX.Element {
       {/* And the fourth: a definition a person edits, the spend it states, and its runs' own rows. */}
       <SweepPanel />
       {/* The one setting this product has: the Kaggle credential a submitted fit runs on. */}
-      {credentials ? <CredentialsPanel onClose={() => setCredentials(false)} /> : null}
+      {credentials ? <CredentialsPanel section={settingsSection} onClose={() => { setCredentials(false); setSettingsSection(null); }} /> : null}
+      <AccountSheet />
+      {adopting ? null : <SpotlightTour />}
       {/* And the registry: the policies this profile admitted, and the way in for another bundle. */}
       <RegistryDrawer />
       {/* And the ladder: a versioned task suite, the claims over it, and the gate a tag has to pass. */}
@@ -657,4 +676,13 @@ export function App(): JSX.Element {
       />
     </div>
   );
+}
+/** The end of the first launch: Home in front, and the tour asked for once. */
+function finishOnboarding(): void {
+  useKeplerStore.getState().setStation('loop');
+  try {
+    if (globalThis.localStorage.getItem(TOUR_KEY) !== 'done') globalThis.localStorage.setItem(TOUR_KEY, 'start');
+  } catch {
+    // A refused store simply skips the tour.
+  }
 }

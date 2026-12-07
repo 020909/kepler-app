@@ -6,6 +6,7 @@ import type { AllocateRequest, BudgetReport } from './governor.ts';
 import type { DiagnosticsExportView, LogsFolderView, UpdateChannelView } from './diagnostics.ts';
 import type { OperationCatalogueView, OperationRoleId, OperationRun } from './operation.ts';
 import type { TranscriptEntry } from './code.ts';
+import type { AccountAnswer, AccountMethods, AccountState, OAuthProvider } from './account.ts';
 import type { CodeGlobResult, CodeGrepResult, CodeReadResult, CodeRunResult } from './code.ts';
 import type { ConsentGrantRequest, ConsentPreview, ConsentStateView } from './consent.ts';
 import type { WorkspaceLoadRequestView, WorkspaceLoadView, WorkspaceScanView } from './discovery.ts';
@@ -367,6 +368,15 @@ export interface KeplerBridge {
   inspectEpisode(request: { readonly root: string; readonly episode: number }): Promise<InspectEpisode>;
   /** B4: probe the local Ollama server's tags. Reads only; never starts a server. */
   agentOllama(): Promise<OllamaProbe>;
+  /** The optional Kyros Labs account. The session itself never crosses the bridge. */
+  accountStatus(): Promise<AccountState>;
+  accountMethods(): Promise<AccountMethods>;
+  accountEmail(request: { readonly email: string }): Promise<AccountAnswer>;
+  accountVerify(request: { readonly email: string; readonly code: string }): Promise<AccountAnswer>;
+  accountOAuth(provider: OAuthProvider): Promise<AccountAnswer>;
+  accountLocal(): Promise<AccountState>;
+  accountSignOut(): Promise<AccountState>;
+  onAccountChanged(listener: (account: AccountState) => void): () => void;
   dataEpisode(request: { readonly root: string; readonly episode: number }): Promise<EpisodeSignal | null>;
   /** K31: a LeRobot v2 episode's camera videos (one mp4 per camera), by absolute path. */
   dataVideos?(request: { readonly root: string; readonly episode: number }): Promise<readonly { readonly key: string; readonly file: string; readonly from?: number; readonly to?: number }[]>;

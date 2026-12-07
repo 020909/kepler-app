@@ -140,3 +140,30 @@ Every one of those pairs is proved at 4.5:1 by `tests/contrast.test.ts`, in both
 - **Skills:** `/` in Home's composer lists them; Settings shows them as a two-column gallery whose + fills the composer.
 
 Before and after, every page (24 frames, final): `docs/design/sota-frames/kepler/before-after-k30.jpg`.
+
+## The overhaul layer (7 Dec 2026)
+
+`design/overhaul.css` loads last (from `App.tsx`) and brings every screen to Home's bar.
+
+- **Menus are opaque.** Every `components/ui` popup (Select, Menu, Popover, tooltip card) carries `.dropdown-glass`, which had no rule, so lists drew with no fill over the rows behind them. It is now `--elevated` (the canvas in light) with a hairline ring and a layered drop. No native `<select>` on a primary surface: use `ui/select`.
+- **Shell.** The mark and wordmark are one button to Home. The top bar's Commands field opens the palette (⌘K). More is a real disclosure with a chevron on the right, remembered across windows. The sidebar's Agent row is gone (it duplicated Home); ⌘J and the palette's "Ask the agent" open Home in Ask. The foot holds the account (avatar and name, or Sign in) and Settings.
+- **Home keeps working behind other pages.** `StationSurface` keeps Home mounted (hidden and inert) so an agent answer keeps streaming; the sidebar's Tasks shows it with a spinner and the top bar shows a live pill that takes you back.
+- **No model, one card.** Asking with no model connected never shows the build's fixed script as a reply. Home shows one setup card: the Ollama models this Mac already has (one press uses one and re-asks), or Get Ollama and Other providers.
+- **Settings are pages.** One section per page (`data-settings-page`); search shows every page's matching rows. Appearance opens on three Theme cards painted with each theme's real tokens. Providers and MCP servers show their real logos (`components/BrandIcon.tsx`, Simple Icons CC0; `ServiceMark` maps ids to marks).
+- **Data.** Rows are one line: score, reason (ellipsis, full text on hover), then Exclude (on hover) and Inspect, right aligned. Sort is a `ui/select`; More filters is a `ui/popover` (outside click and Escape close it). The audit is one line per finding.
+- **Code.** Explorer (248, collapsible) · tabs with toggles at both ends · a breadcrumb · Monaco · an inspector (300, collapsible) showing one panel at a time (Bindings, Workspace, Models, Words). Panel state persists.
+- **Account.** Optional Kyros Labs account (Supabase): email link or code, GitHub and Google when the server has them switched on, or Continue locally. The refresh token lives in the login keychain (`kepler-account`), never in the renderer. Main process only; `src/main/account/`.
+- **First launch** is two steps (account, then stack and what is on this Mac), finishes on Home, and starts the spotlight tour (`components/SpotlightTour.tsx`): a dimmed window with the place cut out, a card with a pointer, Esc or Skip ends it, Replay is in the palette and Settings › About.
+- **Capture.** `ov-*` scenes in `scripts/capture-surface.mjs` cover every surface above at both sizes and both themes, open menus included.
+
+### Pass two (same day): Antigravity's measured recipe
+
+Values read from Antigravity's running window over its DevTools port (values only):
+
+- **Sculpted card:** the surface fill, `inset 0 1px 0` ink at 6.7 % (top highlight), `inset 0 0 0 1px` ink at 6 % (hairline), then `0 3px 10px -2px` void 28 % and `0 1px 3px` void 22 %. Exposed as `--sculpt-edge` and `--sculpt-drop`; light mirrors with an 8 % ring and 5–8 % drops. Used on settings groups, Data's list and slice, Evaluate's result, the Ollama card, provider lists and first launch.
+- **Glass:** `--glass-fill` (elevated at 86 %) with `backdrop-filter: blur(20px) saturate(1.6)`, a 1px ring at 8.6 % ink and the deep drop `0 20px 44px -12px` void 38 %. Menus, selects, popovers, the palette, the tour card and the welcome card. Menu items 7px radius.
+- **Selected pill:** the card rung, a top highlight at 11 % ink, a 0.5px void edge and a 1px drop (Data's tabs).
+- **Palette:** a glyph on every row (station glyphs for pages, Lucide for actions and kinds), the scrim softened with a 2px blur.
+- **Models page:** what runs on this Mac first (Ollama with its models and Use / In use, LM Studio); the cloud providers folded behind one row of their logos; manual setup folded below. A model on a loopback address is not egress: the gateway lifts its ceiling to raw (never secret).
+- **Getting started** is a one-line pill with a progress ring and `2/4`; it opens on a press and remembers that.
+- **Data:** Audit, Distribution and Slice are one tabbed panel under the list. **Evaluate:** the interval as a bar with the rate marked; rollouts in 4:3 framed tiles with a seed and outcome caption, the white sim frames set back in dark.

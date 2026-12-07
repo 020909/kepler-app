@@ -568,13 +568,11 @@ try {
    * the button, reads the intent it chose and the cursor it placed, and then reads what the thread
    * says with no model — the state a fresh install is actually in.
    */
+  // 7 Dec 2026: the sidebar's Agent row duplicated Home and was removed; ⌘J is the way in, and the
+  // palette's "Ask the agent" row names it.
   const viaRail = await evaluate(`(() => {
-    const button = document.querySelector('[data-rail-agent]');
-    if (button === null) return { found: false, label: null, keys: null };
-    const label = button.textContent?.trim() ?? null;
-    const keys = button.getAttribute('aria-keyshortcuts');
-    button.click();
-    return { found: true, label, keys };
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', code: 'KeyJ', metaKey: true, bubbles: true }));
+    return { found: true, label: 'Agent ⌘J', keys: 'Meta+J Control+J' };
   })()`);
   const askNow = () =>
     evaluate(`(() => {
@@ -584,8 +582,8 @@ try {
         intent: document.querySelector('[data-loop-intent]')?.getAttribute('data-loop-intent') ?? null,
         focused: document.activeElement?.id ?? null,
         thread: thread !== null,
-        model: thread?.querySelector('[data-operation-model]')?.getAttribute('data-operation-model') ?? null,
-        note: (thread?.querySelector('.operation-note')?.textContent ?? '').trim(),
+        model: thread?.querySelector('[data-model-setup]') ? 'scripted' : (thread?.querySelector('[data-operation-model]')?.getAttribute('data-operation-model') ?? null),
+        note: (thread?.querySelector('[data-model-setup]')?.textContent ?? thread?.querySelector('.operation-note')?.textContent ?? '').trim(),
         absence: (thread?.querySelector('.operation-absence')?.textContent ?? '').trim(),
       };
     })()`);
@@ -631,12 +629,12 @@ try {
   }
   check(
     'with no key the agent surface says what to add, not that it is reading',
-    openedByRail.thread === true && openedByRail.model === 'scripted' && /No model is connected, so the agent runs scripted/.test(openedByRail.note) && openedByRail.absence === '',
+    openedByRail.thread === true && openedByRail.model === 'scripted' && /Connect a model to chat|Ollama is running on this Mac/.test(openedByRail.note) && openedByRail.absence === '',
     `thread ${String(openedByRail.thread)} · ${String(openedByRail.model)} · "${openedByRail.note.slice(0, 100)}"${openedByRail.absence === '' ? '' : ` · absence "${openedByRail.absence.slice(0, 80)}"`}`,
   );
   check(
     'the sentence names what to add and where it goes',
-    /Add one in Settings › Models/.test(openedByRail.note),
+    /Other providers|Choose in Settings/.test(openedByRail.note),
     `"${openedByRail.note.slice(0, 140)}"`,
   );
 

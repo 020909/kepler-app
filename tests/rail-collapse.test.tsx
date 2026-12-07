@@ -58,7 +58,7 @@ describe('the rail', () => {
       expect(station.getAttribute('aria-label'), station.getAttribute('data-station') ?? '').toBeTruthy();
       expect(station.getAttribute('title'), station.getAttribute('data-station') ?? '').toBeTruthy();
     }
-    for (const control of [container.querySelector('[data-rail-agent]'), container.querySelector('[data-rail-settings]')]) {
+    for (const control of [container.querySelector('[data-rail-account]'), container.querySelector('[data-rail-settings]')]) {
       expect(control?.getAttribute('aria-label') ?? control?.textContent).toBeTruthy();
     }
   });
@@ -73,8 +73,12 @@ describe('the rail', () => {
           ? 'start:dismiss'
           : element.hasAttribute('data-rail-start-item')
           ? `start:${element.getAttribute('data-rail-start-item') ?? ''}`
-          : element.hasAttribute('data-rail-agent')
-              ? 'agent'
+          : element.hasAttribute('data-rail-account')
+              ? 'account'
+            : element.hasAttribute('data-rail-home')
+              ? 'home'
+            : element.hasAttribute('data-rail-more-toggle')
+              ? 'more'
             : element.hasAttribute('data-rail-settings')
               ? 'settings'
               : element.hasAttribute('data-sidebar-toggle')
@@ -84,18 +88,17 @@ describe('the rail', () => {
     // The getting-started checklist (A3, after OpenHands) sits between the stations and the foot.
     // The ⌘B toggle sits in the head beside the brand, as in Cursor, so it is the first stop.
     expect(names).toEqual([
+      // 7 Dec 2026: the mark and wordmark go Home from anywhere.
+      'home',
       'sidebar',
       'new',
       'loop',
-      /** K31 (M6): the four in view, then the four under More, in document order (in the app they take focus once More is open). */
       'data',
       'train',
       'evaluate',
       'code',
-      'project',
-      'record',
-      'visualise',
-      'replay',
+      // More is a disclosure: closed, its four stations are inert and out of the tab order.
+      'more',
       // K29: the checklist can be put away; its close is the first stop in it.
       'start:dismiss',
       // K31 (DX-D3): a real model test is the first step, one click from a fresh install.
@@ -103,20 +106,20 @@ describe('the rail', () => {
       'start:folder',
       'start:task',
       'start:dataset',
-      'agent',
+      'account',
       'settings',
     ]);
     // Every stop is the first stop of nothing: a traveller reaches each one without a mouse.
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('folds getting started to its summary once a dataset is open, keeping the count reachable', async () => {
+  it('keeps getting started as a one-line pill with its count until it is opened (7 Dec 2026)', async () => {
     useKeplerStore.setState({ dataset: { status: 'ready', index: { root: '/lab/pusht' } } as never, station: 'data' });
     await act(async () => root.render(<Rail />));
     const start = container.querySelector('[data-rail-start]') as HTMLDetailsElement;
     expect(start.getAttribute('data-rail-start-open')).toBe('no');
     expect(start.open).toBe(false);
-    expect(start.querySelector('.rail-start-count')?.textContent?.trim()).toBe('2 of 4');
+    expect(start.querySelector('.rail-start-count')?.textContent?.trim()).toBe('2/4');
     // The list is still in the document behind the summary, so opening it restores the steps.
     expect(start.querySelectorAll('[data-rail-start-item]')).toHaveLength(4);
   });

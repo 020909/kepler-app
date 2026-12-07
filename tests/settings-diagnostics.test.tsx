@@ -55,7 +55,7 @@ describe('the diagnostics row in Settings', () => {
   it('says which channel this build is on, and what that channel can do', async () => {
     const updateChannel = vi.fn(async () => channel);
     bridge({ updateChannel });
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-updates" onClose={() => undefined} />));
     await settle();
 
     const line = container.querySelector('[data-diagnostics-channel]');
@@ -74,7 +74,7 @@ describe('the diagnostics row in Settings', () => {
     }));
     bridge({ updateChannel: async () => channel, openLogsFolder });
 
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-updates" onClose={() => undefined} />));
     await settle();
     const button = container.querySelector('[data-diagnostics-open-logs]') as HTMLButtonElement;
     expect(button).not.toBeNull();
@@ -97,7 +97,7 @@ describe('the diagnostics row in Settings', () => {
     }));
     bridge({ updateChannel: async () => channel, exportDiagnostics });
 
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-updates" onClose={() => undefined} />));
     await settle();
     const button = container.querySelector('[data-diagnostics-export]') as HTMLButtonElement;
     await act(async () => button.click());
@@ -113,7 +113,7 @@ describe('the diagnostics row in Settings', () => {
 
   it('keeps the row when the window exposes no diagnostics channel, and says why it cannot act', async () => {
     bridge({});
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-updates" onClose={() => undefined} />));
     await settle();
     expect(container.querySelector('[data-diagnostics]')).not.toBeNull();
     expect((container.querySelector('[data-diagnostics-open-logs]') as HTMLButtonElement).disabled).toBe(true);
@@ -123,7 +123,7 @@ describe('the diagnostics row in Settings', () => {
 
   it('shows the running build in About, from the same channel read', async () => {
     bridge({ updateChannel: async () => channel });
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-about" onClose={() => undefined} />));
     await settle();
     expect(container.querySelector('[data-about-version]')?.textContent).toBe('0.9.0-beta.1');
     expect(container.querySelector('[data-about-commit]')?.textContent).toBe(channel.commit);

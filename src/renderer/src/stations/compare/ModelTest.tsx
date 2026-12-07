@@ -981,6 +981,11 @@ export function ModelTestResult(props: { readonly run: ModelTestRecord; readonly
               <span className="model-test-big" data-model-test-big>{percent(view.score.rate)}</span>
               <span className="model-test-interval" title={view.score.sentence}>{`${percent(view.score.low)}–${percent(view.score.high)}`}</span>
               <span className="model-test-n">{`${view.score.successes} of ${view.score.episodes}`}</span>
+              {/* The interval as a bar on 0–100 %, the rate a mark inside it: the width is the honesty. */}
+              <span className="model-test-ci" aria-hidden="true" data-model-test-ci>
+                <span className="model-test-ci-range" style={{ left: `${(view.score.low * 100).toFixed(1)}%`, width: `${Math.max(0.5, (view.score.high - view.score.low) * 100).toFixed(1)}%` }} />
+                <span className="model-test-ci-mark" style={{ left: `${(view.score.rate * 100).toFixed(1)}%` }} />
+              </span>
               <p className="model-test-sentence" title={view.score.sentence}>
                 {view.withoutFaults === null
                   ? view.faults.line
@@ -1094,6 +1099,10 @@ function EpisodeGrid(props: {
                 <span className="model-test-dot" data-state={outcome} />
               </button>
             )}
+            <span className="model-test-caption" aria-hidden="true">
+              <span className="model-test-caption-seed">{`${row.task_id === null ? '' : `T${row.task_id} · `}seed ${row.seed ?? row.episode}`}</span>
+              <span className="model-test-caption-outcome" data-state={outcome}>{fault ? 'Fault' : row.success ? 'Solved' : 'Failed'}</span>
+            </span>
           </li>
         );
       })}

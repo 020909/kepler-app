@@ -22,6 +22,8 @@ import { openRoot, useKeplerStore } from '@renderer/state/store';
 import { AGENT_ASK, AGENT_INVESTIGATE, AGENT_STOP } from '@renderer/state/loop-actions';
 import { useLoopRun } from '@renderer/state/loop-run';
 import { ModelRow } from './ModelRow';
+import { ModelSetupCard } from './ModelSetupCard';
+import { useAgentActivity } from '@renderer/state/agent-activity';
 import './operation.css';
 import { useSettingValue } from '@renderer/state/appearance';
 import type { OperationAskView } from '../../../shared/bridge';
@@ -186,7 +188,19 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
   const setOpen = useKeplerStore((state) => state.setOperationOpen);
   const root = useKeplerStore(openRoot);
 
-  const [catalogue, setCatalogue] = useState<OperationCatalogueView | null>(null);
+  const [catalogue, setCatalogueState] = useState<OperationCatalogueView | null>(null);
+  /** The latest catalogue, read by `start` so a question re-asked right after a model is picked sees it. */
+  const catalogueRef = useRef<OperationCatalogueView | null>(null);
+  const setCatalogue = useCallback((view: OperationCatalogueView | null): void => {
+    catalogueRef.current = view;
+    setCatalogueState(view);
+  }, []);
+  /**
+   * True when a question was asked with no model connected. The build's fixed script is never shown as
+   * an answer to a person's sentence; they get one card that connects a model instead.
+   */
+  const [needsModel, setNeedsModel] = useState(false);
+  const [catalogueTick, setCatalogueTick] = useState(0);
   const [absence, setAbsence] = useState<string | null>(null);
   const [entries, setEntries] = useState<readonly TranscriptEntry[]>([]);
   const [runId, setRunId] = useState<string | null>(null);
@@ -293,7 +307,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
     return () => {
       live = false;
     };
-  }, [open]);
+  }, [open, catalogueTick]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -364,6 +378,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
       /** The row replaces the stream, the same way prose does. */
       if (entry.kind === 'thinking') setThought('');
       if (entry.kind === 'run-end') {
+        useAgentActivity.getState().set({ running: false, startedAt: null, unread: useKeplerStore.getState().station !== 'loop' });
         if (pendingAsk.current !== null) {
           const next = pendingAsk.current;
           pendingAsk.current = null;
@@ -416,34 +431,67 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
       }
       return;
     }
-    /** `/plan …` or `plan: …` asks for numbered steps with the acting tools withheld. */
-    const planned = /^(?:\/plan\b|plan:)\s*/i.exec(prompt.trim());
-    const question = planned === null ? prompt.trim() : prompt.trim().slice(planned[0].length);
-    askedRef.current = { prompt: question, plan: planned !== null };
-    proseRef.current = [];
-    setShownIsLast(false);
-    setEntries([]);
-    setLanes([]);
-    setAsked(prompt.trim() === '' ? null : prompt.trim());
-    setState('running');
-    setSource('live');
-    setNote(null);
-    setRunId(null);
-    runRef.current = null;
-    setLive('');
-    setThought('');
-    setElapsed(0);
-    void channel
-      .operationRun({ prompt: question, root, history: turns.map(({ prompt: asked, answer }) => ({ prompt: asked, answer })), mode: planned === null ? 'agent' : 'plan', compact, rules: useRules, approvals })
-      .then((started) => {
-        setRunId(started.id);
-        runRef.current = started.id;
-      })
-      .catch((error: unknown) => {
-        setState('failed');
-        setNote(refusalSentence(error));
-      });
-  }, [draft, root, turns, compact, useRules, approvals]);
+    if (prompt.trim() === '') return;
+    const showSetup = (): void => {
+      setAsked(prompt.trim());
+      setEntries([]);
+      setLanes([]);
+      setState(null);
+      setNote(null);
+      setNeedsModel(true);
+      useAgentActivity.getState().set({ prompt: null, running: false, startedAt: null, unread: false });
+    };
+    const run = channel.operationRun;
+    const launch = (): void => {
+      setNeedsModel(false);
+      useAgentActivity.getState().set({ prompt: prompt.trim(), running: true, startedAt: Date.now(), unread: false });
+      /** `/plan …` or `plan: …` asks for numbered steps with the acting tools withheld. */
+      const planned = /^(?:\/plan\b|plan:)\s*/i.exec(prompt.trim());
+      const question = planned === null ? prompt.trim() : prompt.trim().slice(planned[0].length);
+      askedRef.current = { prompt: question, plan: planned !== null };
+      proseRef.current = [];
+      setShownIsLast(false);
+      setEntries([]);
+      setLanes([]);
+      setAsked(prompt.trim() === '' ? null : prompt.trim());
+      setState('running');
+      setSource('live');
+      setNote(null);
+      setRunId(null);
+      runRef.current = null;
+      setLive('');
+      setThought('');
+      setElapsed(0);
+      void run({ prompt: question, root, history: turns.map(({ prompt: asked, answer }) => ({ prompt: asked, answer })), mode: planned === null ? 'agent' : 'plan', compact, rules: useRules, approvals })
+        .then((started) => {
+          setRunId(started.id);
+          runRef.current = started.id;
+        })
+        .catch((error: unknown) => {
+          setState('failed');
+          setNote(refusalSentence(error));
+          useAgentActivity.getState().set({ running: false, startedAt: null });
+        });
+    };
+    /** The model check waits for the catalogue when a question arrives before it has been read. */
+    const known = catalogueRef.current;
+    if (known === null && channel.operationCatalogue !== undefined) {
+      void channel
+        .operationCatalogue()
+        .then((view) => {
+          setCatalogue(view);
+          if (view.scripted) showSetup();
+          else launch();
+        })
+        .catch(() => launch());
+      return;
+    }
+    if (known?.scripted === true) {
+      showSetup();
+      return;
+    }
+    launch();
+  }, [draft, root, turns, compact, useRules, approvals, catalogue]);
 
   /**
    * The same question as four lanes. The parent record carries the plan; each child keeps its own
@@ -629,7 +677,26 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
           </ol>
         )}
         {asked === null ? null : <p className="loop-you" data-operation-user="true">{asked}</p>}
-        {lanes.length === 0 ? null : (
+        {needsModel ? (
+          <article className="loop-reply" aria-label="The agent's reply" data-operation-needs-model>
+            <ModelSetupCard
+              onPick={() => useAgentActivity.getState().set({ prompt: asked, running: true, startedAt: Date.now(), unread: false })}
+              onFail={() => useAgentActivity.getState().set({ prompt: null, running: false, startedAt: null })}
+              onReady={() => {
+                setNeedsModel(false);
+                setCatalogueTick((tick) => tick + 1);
+                const again = asked;
+                // The catalogue is read again before the question is re-asked, so it reaches the model.
+                const channel = bridge();
+                void channel?.operationCatalogue?.().then((view) => {
+                  setCatalogue(view);
+                  if (again !== null && !view.scripted) window.setTimeout(() => window.dispatchEvent(new CustomEvent(AGENT_ASK, { detail: { prompt: again } })), 0);
+                });
+              }}
+            />
+          </article>
+        ) : null}
+        {needsModel || lanes.length === 0 ? null : (
           <section className="operation-lanes" data-operation-lanes={lanes.length} aria-label="The investigation's lanes">
             <p className="operation-lanes-title">
               Four lanes
@@ -676,16 +743,12 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
             </ol>
           </section>
         )}
+        {needsModel ? null : (
         <article className="loop-reply" aria-label="The agent's reply">
           <p className="loop-reply-from">Agent</p>
           {running ? (
             <p className="operation-working" role="status" data-operation-working="true" data-operation-elapsed={elapsed}>
               {entries.length === 0 ? `Thinking · ${elapsed}s` : `Working · ${entries.length} step${entries.length === 1 ? '' : 's'} · ${elapsed}s`}
-            </p>
-          ) : null}
-          {catalogue?.scripted === true ? (
-            <p className="operation-note" data-operation-model="scripted" title={CLOUD_MODELS_COMING_SOON}>
-              No model is connected, so the agent runs scripted. Add one in Settings › Models.
             </p>
           ) : null}
           {absence === null ? null : <p className="operation-absence" role="status">{absence}</p>}
@@ -709,6 +772,8 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
                 return <ThreadCallRow key={entry.seq} call={call} />;
               }
               if (entry.kind === 'thinking') return null;
+              // The end row repeats the last thing said; it is drawn once.
+              if (entry.kind === 'run-end' && entries.some((one) => one.kind === 'prose' && one.say.trim() === entry.say.trim())) return null;
               const said = entry.kind === 'prose' || entry.kind === 'run-start';
               return (
                 <li key={entry.seq} className={said ? 'operation-said' : 'operation-status'} data-operation-row={entry.seq} data-operation-kind={entry.kind}>
@@ -736,6 +801,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
           ) : null}
           {running ? null : <ReplyMeta text={entries.filter((entry) => entry.kind === 'prose').map((entry) => entry.say).join('\n')} />}
         </article>
+        )}
       </section>
     );
   }

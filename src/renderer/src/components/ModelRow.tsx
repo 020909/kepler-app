@@ -9,6 +9,11 @@ import { refusalSentence } from '../../../shared/refusal';
 import './model-row.css';
 import { useSettingValue } from '@renderer/state/appearance';
 import { OllamaCard } from './OllamaCard';
+import { ServiceMark } from './ServiceMark';
+import { ChevronRight } from 'lucide-react';
+
+/** The hosted providers, folded under Cloud: everything that is not the model on this Mac. */
+const CLOUD_KINDS = PROVIDER_KINDS.filter((one) => one !== 'local');
 
 /**
  * The one place a model is chosen, inside the one conversation.
@@ -35,6 +40,7 @@ export function ModelRow({ open = false, providers = false }: { open?: boolean; 
   const [keyDraft, setKeyDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
 
   useEffect(() => {
     if (bridge?.agentStatus === undefined) {
@@ -76,6 +82,10 @@ export function ModelRow({ open = false, providers = false }: { open?: boolean; 
     setBaseUrl(studio ? LM_STUDIO_BASE_URL : DEFAULT_BASE_URL[next]);
     setModel(PRESET_MODEL[next] ?? '');
     setNote(null);
+  };
+
+  const refreshStatus = (): void => {
+    void bridge?.agentStatus?.().then((next) => setStatus(next)).catch(() => undefined);
   };
 
   const save = (): void => {
@@ -120,92 +130,7 @@ export function ModelRow({ open = false, providers = false }: { open?: boolean; 
       ? `${PROVIDER_LABELS[status.provider.kind]} · ${status.provider.model}${isCloudProvider(status.provider.kind) ? ` — ${COMING_SOON}` : ''}`
       : 'not configured';
 
-  return (
-    <details className="model-row" open={open} data-model-row data-model-state={status?.state ?? 'reading'}>
-      <summary className="model-row-summary">
-        <span className="model-row-label">Model</span>
-        <span className="model-row-value" data-model-value>{summary}</span>
-      </summary>
-      <p className="model-row-sentence" data-model-sentence>
-        {status === null ? 'reading this machine’s model settings' : status.sentence}
-      </p>
-      {/*
-        The providers as a list, after OpenWork's AI Providers page (MIT): a tile, the name with a
-        status dot, the id, and one action. The status comes from this machine's own agent status;
-        a hosted provider this beta cannot reach says so and offers nothing to press.
-      */}
-      {providers ? (
-        <ul className="provider-list" data-provider-list>
-          {PROVIDER_KINDS.map((one) => {
-            const active = status?.provider?.kind === one;
-            const tone = isCloudProvider(one)
-              ? 'off'
-              : active && status?.state === 'ready'
-                ? 'pass'
-                : active && (status?.state === 'no-key' || status?.state === 'unreachable')
-                  ? 'warn'
-                  : 'off';
-            const word = isCloudProvider(one)
-              ? 'Coming soon'
-              : !active
-                ? 'Not set up'
-                : status?.state === 'ready'
-                  ? 'Ready to use'
-                  : status?.state === 'no-key'
-                    ? 'Needs a key'
-                    : status?.state === 'unreachable'
-                      ? 'Not reachable'
-                      : 'Not set up';
-            return (
-              <li key={one} className="provider-row" data-provider={one} data-provider-tone={tone}>
-                <span className="provider-tile" aria-hidden="true">
-                  {PROVIDER_LABELS[one].slice(0, 1)}
-                </span>
-                <span className="provider-text">
-                  <span className="provider-name">
-                    {PROVIDER_LABELS[one]}
-                    <span className="provider-status">
-                      <span className="provider-dot" />
-                      {word}
-                    </span>
-                  </span>
-                  <span className="provider-id" data-mono="code">
-                    {one}
-                    {active && status?.provider?.model ? ` · ${status.provider.model}` : ''}
-                  </span>
-                </span>
-                {isCloudProvider(one) ? null : (
-                  <Button variant="ghost" size="sm" type="button" data-provider-use={one} onClick={() => choose(one)}>
-                    {active ? 'Edit' : 'Use'}
-                  </Button>
-                )}
-              </li>
-            );
-          })}
-          <li className="provider-row" data-provider="lmstudio" data-provider-tone={status?.provider?.kind === 'local' && status.provider.localShape === 'openai' ? 'pass' : 'off'}>
-            <span className="provider-tile" aria-hidden="true">
-              L
-            </span>
-            <span className="provider-text">
-              <span className="provider-name">
-                LM Studio
-                <span className="provider-status">
-                  <span className="provider-dot" />
-                  {status?.provider?.kind === 'local' && status.provider.localShape === 'openai' ? 'In use' : 'On this machine'}
-                </span>
-              </span>
-              <span className="provider-id" data-mono="code">
-                {LM_STUDIO_BASE_URL}
-              </span>
-            </span>
-            <Button variant="ghost" size="sm" type="button" data-provider-use="lmstudio" onClick={() => choose('local', true)}>
-              Use
-            </Button>
-          </li>
-        </ul>
-      ) : null}
-      {/* B4: the local server answers for itself, so a person does not have to retype its URL. */}
-      <OllamaCard />
+  const manualForm = (
       <form
         className="model-row-form"
         onSubmit={(event) => {
@@ -238,6 +163,118 @@ export function ModelRow({ open = false, providers = false }: { open?: boolean; 
           Save
         </Button>
       </form>
+  );
+
+  return (
+    <details className="model-row" open={open} data-model-row data-model-state={status?.state ?? 'reading'}>
+      <summary className="model-row-summary">
+        <span className="model-row-label">Model</span>
+        <span className="model-row-value" data-model-value>{summary}</span>
+      </summary>
+      <p className="model-row-sentence" data-model-sentence>
+        {status === null ? 'reading this machine’s model settings' : status.sentence}
+      </p>
+      {/*
+        The providers as a list, after OpenWork's AI Providers page (MIT): a tile, the name with a
+        status dot, the id, and one action. The status comes from this machine's own agent status;
+        a hosted provider this beta cannot reach says so and offers nothing to press.
+      */}
+      {providers ? (
+        <>
+          {/* 7 Dec 2026: what already works on this Mac first; the cloud, still coming, folded below. */}
+          <p className="provider-group-label">On this Mac</p>
+          <OllamaCard onUse={refreshStatus} active={status?.provider?.kind === 'local' && status.provider.localShape !== 'openai' ? status.provider.model : null} />
+          <ul className="provider-list" data-provider-list>
+            <li className="provider-row" data-provider="lmstudio" data-provider-tone={status?.provider?.kind === 'local' && status.provider.localShape === 'openai' ? 'pass' : 'off'}>
+              <ServiceMark id="lmstudio" />
+              <span className="provider-text">
+                <span className="provider-name">
+                  LM Studio
+                  <span className="provider-status">
+                    <span className="provider-dot" />
+                    {status?.provider?.kind === 'local' && status.provider.localShape === 'openai' ? 'In use' : 'On this machine'}
+                  </span>
+                </span>
+                <span className="provider-id" data-mono="code">
+                  {LM_STUDIO_BASE_URL}
+                </span>
+              </span>
+              <Button variant="ghost" size="sm" type="button" data-provider-use="lmstudio" onClick={() => { choose('local', true); setManualOpen(true); }}>
+                Use
+              </Button>
+            </li>
+          </ul>
+          <details className="provider-fold" data-provider-cloud>
+            <summary className="provider-fold-summary">
+              <span className="provider-fold-marks" aria-hidden="true">
+                {CLOUD_KINDS.map((one) => (
+                  <ServiceMark key={one} id={one} />
+                ))}
+              </span>
+              <span className="provider-fold-text">
+                <span className="provider-fold-title">Cloud providers</span>
+                <span className="provider-fold-line">{allowCloud ? 'Use your own key' : 'Coming soon · or turn on Allow cloud calls in Privacy'}</span>
+              </span>
+              <ChevronRight className="provider-fold-chevron" size={14} strokeWidth={1.75} aria-hidden="true" />
+            </summary>
+            <ul className="provider-list">
+              {CLOUD_KINDS.map((one) => {
+                const active = status?.provider?.kind === one;
+                const tone = isCloudProvider(one) ? 'off' : active && status?.state === 'ready' ? 'pass' : active && (status?.state === 'no-key' || status?.state === 'unreachable') ? 'warn' : 'off';
+                const word = isCloudProvider(one)
+                  ? 'Coming soon'
+                  : !active
+                    ? 'Not set up'
+                    : status?.state === 'ready'
+                      ? 'Ready to use'
+                      : status?.state === 'no-key'
+                        ? 'Needs a key'
+                        : status?.state === 'unreachable'
+                          ? 'Not reachable'
+                          : 'Not set up';
+                return (
+                  <li key={one} className="provider-row" data-provider={one} data-provider-tone={tone}>
+                    <ServiceMark id={one} />
+                    <span className="provider-text">
+                      <span className="provider-name">
+                        {PROVIDER_LABELS[one]}
+                        <span className="provider-status">
+                          <span className="provider-dot" />
+                          {word}
+                        </span>
+                      </span>
+                      <span className="provider-id" data-mono="code">
+                        {one}
+                        {active && status?.provider?.model ? ` · ${status.provider.model}` : ''}
+                      </span>
+                    </span>
+                    {isCloudProvider(one) ? null : (
+                      <Button variant="ghost" size="sm" type="button" data-provider-use={one} onClick={() => { choose(one); setManualOpen(true); }}>
+                        {active ? 'Edit' : 'Use'}
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        </>
+      ) : null}
+      {/* B4: the local server answers for itself, so a person does not have to retype its URL. */}
+      {providers ? null : <OllamaCard onUse={refreshStatus} />}
+      {providers ? null : manualForm}
+      {providers ? (
+        <details className="provider-fold provider-manual" open={manualOpen} onToggle={(event) => setManualOpen(event.currentTarget.open)} data-provider-manual>
+          <summary className="provider-fold-summary">
+            <span className="provider-fold-text">
+              <span className="provider-fold-title">Set up by hand</span>
+              <span className="provider-fold-line">Pick a provider, name a model, save</span>
+            </span>
+            <ChevronRight className="provider-fold-chevron" size={14} strokeWidth={1.75} aria-hidden="true" />
+          </summary>
+          {manualForm}
+        </details>
+      ) : null}
       {isCloudProvider(kind) || (status?.provider != null && isCloudProvider(status.provider.kind)) ? (
         <p className="model-row-coming-soon" role="status" data-model-coming-soon>
           {CLOUD_MODELS_COMING_SOON}

@@ -115,6 +115,7 @@ import {
 } from '../ipc.ts';
 import { modelTestTools, registerModelTestIpc } from './model-test.ts';
 import { registerProfileIpc } from './profile.ts';
+import { registerAccountIpc } from './account.ts';
 import { registerWatchIpc, watchTools } from './watch.ts';
 
 export interface IpcRegistrar {
@@ -367,6 +368,8 @@ export function createIpcRegistrars(deps: IpcDeps): readonly IpcRegistrar[] {
     },
     { name: 'data', register: (ipcMain) => registerDataIpc(ipcMain, deps.userData) },
     { name: 'profile', register: (ipcMain) => registerProfileIpc(ipcMain, deps.userData) },
+    /** The optional Kyros Labs account: one host, only when the person presses sign in. */
+    { name: 'account', register: (ipcMain) => void registerAccountIpc(ipcMain, deps.userData) },
     { name: 'search', register: (ipcMain) => registerSearchIpc(ipcMain, deps.search), tools: searchTools(deps.search) },
     { name: 'claim', register: (ipcMain) => registerClaimIpc(ipcMain), tools: claimTools() },
     { name: 'takes', register: (ipcMain) => registerTakesIpc(ipcMain, deps.ledger, deps.takes), tools: takeTools(deps.ledger) },

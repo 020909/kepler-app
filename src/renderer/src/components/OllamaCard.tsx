@@ -3,6 +3,8 @@ import type { OllamaProbe } from '../../../main/agent/ollama.ts';
 import { DEFAULT_BASE_URL } from '../../../shared/agent.ts';
 import { refusalSentence } from '../../../shared/refusal.ts';
 import './ollama.css';
+import { RefreshCw } from 'lucide-react';
+import { ServiceMark } from './ServiceMark';
 
 /**
  * Ollama, one click (B4).
@@ -13,7 +15,7 @@ import './ollama.css';
  * commands that would start it; it never claims detection without a parsed tag list. The card never
  * starts a server and never downloads a model on its own.
  */
-export function OllamaCard({ onUse }: { readonly onUse?: (model: string) => void } = {}): JSX.Element {
+export function OllamaCard({ onUse, active = null }: { readonly onUse?: (model: string) => void; readonly active?: string | null } = {}): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
   const [probe, setProbe] = useState<OllamaProbe | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -49,29 +51,39 @@ export function OllamaCard({ onUse }: { readonly onUse?: (model: string) => void
       .finally(() => setBusy(false));
   };
 
+  const count = probe !== null && probe.state === 'detected' ? probe.models.length : 0;
   return (
     <section className="ollama" data-ollama-state={probe?.state ?? 'probing'} aria-label="Ollama on this machine">
       <div className="ollama-head">
-        <span className="ollama-title">Ollama on this machine</span>
-        <button type="button" className="ollama-check" data-ollama-check="" onClick={check} disabled={busy}>
-          {probe === null ? 'Checking…' : 'Check again'}
+        <ServiceMark id="ollama" />
+        <span className="ollama-head-text">
+          <span className="ollama-title">Ollama</span>
+          <span className="ollama-status" data-tone={count > 0 ? 'pass' : 'off'}>
+            <span className="provider-dot" />
+            {probe === null ? 'Looking on this Mac…' : count > 0 ? `${String(count)} model${count === 1 ? '' : 's'} ready` : 'Not running'}
+          </span>
+        </span>
+        <button type="button" className="ollama-check" data-ollama-check="" onClick={check} disabled={busy} aria-label="Check again" title="Check again">
+          <RefreshCw size={13} strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
-      {probe === null ? (
-        <p className="ollama-line">Asking 127.0.0.1:11434 for its models…</p>
-      ) : probe.state === 'detected' ? (
+      {probe === null ? null : probe.state === 'detected' ? (
         <>
-          <p className="ollama-line" data-ollama-detected={probe.models.length}>
+          <p className="ollama-line k-visually-hidden" data-ollama-detected={probe.models.length}>
             {probe.sentence}
           </p>
           <ul className="ollama-models">
             {probe.models.map((model) => (
-              <li key={model.name} className="ollama-model" data-ollama-model={model.name}>
-                <span className="ollama-model-name">{model.name}</span>
+              <li key={model.name} className="ollama-model" data-ollama-model={model.name} data-active={active === model.name ? 'yes' : 'no'}>
+                <span className="ollama-model-name" title={model.name}>{model.name}</span>
                 <span className="ollama-model-size">{model.sizeBytes === null ? '' : `${(model.sizeBytes / 1e9).toFixed(1)} GB`}</span>
-                <button type="button" className="ollama-use" data-ollama-use={model.name} onClick={() => use(model.name)} disabled={busy}>
-                  Use
-                </button>
+                {active === model.name ? (
+                  <span className="ollama-in-use">In use</span>
+                ) : (
+                  <button type="button" className="ollama-use" data-ollama-use={model.name} onClick={() => use(model.name)} disabled={busy}>
+                    Use
+                  </button>
+                )}
               </li>
             ))}
           </ul>

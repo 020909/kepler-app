@@ -1,3 +1,4 @@
+import { KeplerMark } from '@renderer/components/KeplerMark';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import type * as MonacoApi from 'monaco-editor';
 import { isLaunchFile, launchMarkers } from './launch-diagnostics.ts';
@@ -273,7 +274,15 @@ export function EditorPane(): JSX.Element {
   return (
     <div className="wb-editor" ref={host} data-editor={active === null ? 'empty' : 'open'}>
       {active === null ? (
-        <p className="wb-empty">Open a file from the tree</p>
+        <div className="wb-empty" data-wb-empty>
+          <KeplerMark size={44} small title="" className="wb-empty-mark" />
+          <p className="wb-empty-title">Open a file from the explorer</p>
+          <dl className="wb-empty-keys">
+            <div><dt>Commands</dt><dd><kbd>⌘</kbd><kbd>K</kbd></dd></div>
+            <div><dt>Open folder</dt><dd><kbd>⌘</kbd><kbd>O</kbd></dd></div>
+            <div><dt>Terminal</dt><dd><kbd>Tab</kbd></dd></div>
+          </dl>
+        </div>
       ) : null}
     </div>
   );

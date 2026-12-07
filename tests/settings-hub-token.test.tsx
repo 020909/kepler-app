@@ -84,7 +84,7 @@ describe('the Hugging Face token row in Settings', () => {
 
   it('is not there until a token is saved, and says where a token would go', async () => {
     bridge({});
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-huggingface" onClose={() => undefined} />));
     await settle();
 
     const status = section().querySelector('[data-hub-token-state]');
@@ -100,7 +100,7 @@ describe('the Hugging Face token row in Settings', () => {
   it('saves the token, clears the field, and never renders the value', async () => {
     const hubTokenSave = vi.fn(async () => SAVED);
     bridge({ hubTokenSave });
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-huggingface" onClose={() => undefined} />));
     await settle();
 
     const save = section().querySelector('button[type="submit"]') as HTMLButtonElement;
@@ -121,7 +121,7 @@ describe('the Hugging Face token row in Settings', () => {
   it('offers Remove once a token is saved, and goes back to Not saved', async () => {
     const hubTokenForget = vi.fn(async () => ABSENT);
     bridge({ hubTokenStatus: async () => SAVED, hubTokenForget });
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-huggingface" onClose={() => undefined} />));
     await settle();
 
     const remove = [...section().querySelectorAll('button')].find((button) => button.textContent === 'Remove') as
@@ -137,7 +137,7 @@ describe('the Hugging Face token row in Settings', () => {
 
   it('keeps the row when the window exposes no token channel, rather than hiding the field', async () => {
     bridge({ hubTokenStatus: undefined });
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-huggingface" onClose={() => undefined} />));
     await settle();
 
     expect(section()).not.toBeNull();

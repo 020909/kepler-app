@@ -24,7 +24,7 @@ import { Switch } from './ui/switch';
  * for a yes or no, a select for a list, a field for a number or text. It writes through the same
  * store, validation and change event as the full settings sheet, so a choice here is applied at once.
  */
-export function RegistrySection({ groupId, id }: { readonly groupId: string; readonly id: string }): JSX.Element | null {
+export function RegistrySection({ groupId, id, exclude = [], title }: { readonly groupId: string; readonly id: string; readonly exclude?: readonly string[]; readonly title?: string }): JSX.Element | null {
   const project = useWorkbench((state) => state.root);
   const [state, setState] = useState<SettingsState>(() => loadSettings(globalThis.localStorage, project));
   const [invalid, setInvalid] = useState<Readonly<Record<string, string>>>({});
@@ -93,9 +93,9 @@ export function RegistrySection({ groupId, id }: { readonly groupId: string; rea
   };
 
   return (
-    <SettingsSection id={id} title={group.title}>
+    <SettingsSection id={id} title={title ?? group.title}>
       {group.rows
-        .filter((row) => row.kind !== 'secret')
+        .filter((row) => row.kind !== 'secret' && !exclude.includes(row.key))
         .map((row) => (
           <SettingsRow
             key={row.key}

@@ -1,3 +1,6 @@
+import { ArrowDownUp, SlidersHorizontal } from 'lucide-react';
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@renderer/components/ui/select';
+import { Popover, PopoverPopup, PopoverTrigger } from '@renderer/components/ui/popover';
 import { useMemo, useState, type JSX } from 'react';
 import type { DatasetQuality, EpisodeQuality } from '../../../../main/data/quality.ts';
 import { Database, FolderOpen, Import, Radio, Sparkles, type LucideIcon } from 'lucide-react';
@@ -74,10 +77,14 @@ export interface DataStationProps {
 /** One glyph per way in, so the three cards read at a glance. */
 const WAY_ICONS: Readonly<Record<string, LucideIcon>> = { 'open-folder': FolderOpen, example: Radio, import: Import, generate: Sparkles };
 
+const SORT_LABELS = { quality: 'Worst quality first', frames: 'Longest first', episode: 'Episode number' } as const;
+
 export function DataStation({ source, onAction, importFiles = null, quality = null, notice = null, onCompare, footer = null, audited = true, onInspect }: DataStationProps): JSX.Element {
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   /** Launch: the ranking is the point of this screen, so it opens worst quality first. */
   const [sort, setSort] = useState<'quality' | 'frames' | 'episode'>('quality');
+  /** Which reading the panel under the list shows; null until a person picks one. */
+  const [panelChoice, setPanel] = useState<'audit' | 'distribution' | 'slice' | null>(null);
   /** A1: the score pill opens the arithmetic behind one episode's number. */
   const [why, setWhy] = useState<EpisodeQuality | null>(null);
   const flaggedCount = quality === null ? 0 : quality.episodes.filter((entry) => entry.flags.length > 0).length;
@@ -187,6 +194,7 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
   const slice = previewSlice(source.dataset.id, selected);
   const tags = tagsOf(episodes);
   const audit = auditRows(findings);
+  const panel = panelChoice ?? (audited && audit.length > 0 ? 'audit' : 'slice');
 
   return (
     <section className="station data-station" data-data-state="ready" aria-labelledby="data-title">
@@ -242,17 +250,26 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
             {tag}
           </button>
         ))}
-        <label className="data-filter-number data-sort-label">
-          Sort
-          <select className="data-sort" data-data-sort="" value={sort} title={quality?.sentence ?? 'Measuring every episode'} onChange={(event) => setSort(event.target.value === 'frames' ? 'frames' : event.target.value === 'episode' ? 'episode' : 'quality')}>
-            <option value="quality">Worst quality first</option>
-            <option value="frames">Longest first</option>
-            <option value="episode">Episode number</option>
-          </select>
-        </label>
-        <details className="data-more" data-data-more>
-          <summary className="data-more-summary">More filters</summary>
-          <div className="data-more-body">
+        <Select value={sort} onValueChange={(next) => setSort(next === 'frames' ? 'frames' : next === 'episode' ? 'episode' : 'quality')}>
+          <SelectTrigger size="sm" variant="ghost" className="data-sort-trigger" aria-label="Sort" data-data-sort={sort} title={quality?.sentence ?? 'Measuring every episode'}>
+            <ArrowDownUp size={13} strokeWidth={1.75} aria-hidden="true" />
+            <SelectValue>{SORT_LABELS[sort]}</SelectValue>
+          </SelectTrigger>
+          <SelectPopup alignItemWithTrigger={false} matchTriggerWidth={false}>
+            {(Object.keys(SORT_LABELS) as (keyof typeof SORT_LABELS)[]).map((key) => (
+              <SelectItem key={key} value={key} data-data-sort-option={key}>
+                {SORT_LABELS[key]}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+        <Popover>
+          <PopoverTrigger className="data-more-summary" data-data-more data-active={(filter.minLength !== null && filter.minLength !== undefined) || (filter.skewAboveMs !== null && filter.skewAboveMs !== undefined) ? 'yes' : 'no'}>
+            <SlidersHorizontal size={13} strokeWidth={1.75} aria-hidden="true" />
+            More filters
+          </PopoverTrigger>
+          <PopoverPopup align="start" data-data-more-body>
+            <div className="data-more-fields">
         <label className="data-filter-number">
           Min length
           <input
@@ -274,8 +291,9 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
             onChange={(event) => setFilter({ ...filter, skewAboveMs: event.target.value === '' ? null : Number(event.target.value) })}
           />
         </label>
-          </div>
-        </details>
+            </div>
+          </PopoverPopup>
+        </Popover>
       </div>
 
       {/* Launch, moment 1: the verdict first, as a sentence; the rows below are the evidence. */}
@@ -353,7 +371,25 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
         </div>
 
         <div className="data-audit" data-audit-rows={audit.length}>
-          {!audited ? null : <><h2 className="data-heading">Audit</h2>
+          {/* 7 Dec 2026: the three readings below the list are one panel with a tab each. */}
+          <div className="data-tabs" role="tablist" aria-label="Dataset readings">
+            {audited ? (
+              <button type="button" role="tab" className="data-tab" aria-selected={panel === 'audit'} data-data-tab="audit" onClick={() => setPanel('audit')}>
+                Audit
+                <span className="data-tab-count">{audit.length}</span>
+              </button>
+            ) : null}
+            {stats.length === 0 ? null : (
+              <button type="button" role="tab" className="data-tab" aria-selected={panel === 'distribution'} data-data-tab="distribution" onClick={() => setPanel('distribution')}>
+                Distribution
+              </button>
+            )}
+            <button type="button" role="tab" className="data-tab" aria-selected={panel === 'slice'} data-data-tab="slice" onClick={() => setPanel('slice')}>
+              Slice
+              <span className="data-tab-count">{slice.episodes.length}</span>
+            </button>
+          </div>
+          {!audited ? null : <div className="data-panel" role="tabpanel" hidden={panel !== 'audit'} data-data-panel="audit"><h2 className="data-heading k-visually-hidden">Audit</h2>
           {audit.length === 0 ? (
             <p className="data-none" title="No finding fired on this dataset. A clean audit is a hygiene result, not a sampling guarantee.">No findings</p>
           ) : (
@@ -367,11 +403,11 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
               </colgroup>
               <thead>
                 <tr>
-                  <th scope="col">code</th>
-                  <th scope="col">severity</th>
-                  <th scope="col">episode</th>
-                  <th scope="col">frame</th>
-                  <th scope="col">reason</th>
+                  <th scope="col">Code</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Episode</th>
+                  <th scope="col">Frame</th>
+                  <th scope="col">Reason</th>
                 </tr>
               </thead>
               <tbody>
@@ -385,17 +421,21 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
                       </button>
                     )}</td>
                     <td className="data-audit-frame">{row.frame === null ? '—' : row.frame}</td>
-                    <td className="data-audit-reason">{row.reason}</td>
+                    <td className="data-audit-reason"><span className="clamp-1" title={row.reason}>{row.reason}</span></td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          )}</>}
+          )}</div>}
 
-          <h2 className="data-heading">Slice</h2>
-          <p className="data-slice" data-slice-count={slice.episodes.length}>
-            {slice.sentence}
-          </p>
+          <section className="data-slice-card" aria-label="Slice" role="tabpanel" hidden={panel !== 'slice'} data-data-panel="slice">
+          <div className="data-slice-head">
+            <h2 className="data-heading">Slice</h2>
+            <p className="data-slice" data-slice-count={slice.episodes.length}>
+              {slice.sentence}
+            </p>
+          </div>
+          <div className="data-slice-actions">
           <button type="button" className="data-action" data-slice-save="" disabled={slice.episodes.length === 0} onClick={() => onAction?.({ kind: 'save-slice', episodes: slice.episodes })}>
             Save this slice
           </button>
@@ -439,16 +479,18 @@ export function DataStation({ source, onAction, importFiles = null, quality = nu
               {`No new version for ${source.dataset.format.toUpperCase()}`}
             </p>
           )}
+          </div>
           {notice === null ? null : (
             <p className="data-none" data-data-notice="" title={notice}>
               {notice}
             </p>
           )}
+          </section>
         </div>
       </div>
 
       {stats.length === 0 ? null : (
-        <section className="data-distribution" data-distribution={stats.length}>
+        <section className="data-distribution" data-distribution={stats.length} role="tabpanel" hidden={panel !== 'distribution'} data-data-panel="distribution">
           <h2 className="data-heading">Distribution</h2>
                     {/* On screen, because these are 161 values where the dataset holds 25,650 frames. */}
           <p
@@ -655,7 +697,8 @@ function QualityCell(props: {
     return (
       <span className="data-row-skew data-quality-clean">
         {score}
-        {inspect}
+        <span className="data-quality-line data-quality-ok">Clean</span>
+        <span className="data-quality-actions">{inspect}</span>
       </span>
     );
   }
@@ -673,10 +716,12 @@ function QualityCell(props: {
         {rest.length === 0 ? worst.line : `${worst.line} +${rest.length}`}
         {worst.at === undefined || worst.at < 0.05 ? null : <span className="data-quality-at">{` at ${worst.at.toFixed(1)} s`}</span>}
       </button>
-      <button type="button" className="data-quality-exclude" data-exclude-episode={props.entry.episode} onClick={() => props.onExclude(worst.code)}>
-        Exclude
-      </button>
-      {inspect}
+      <span className="data-quality-actions">
+        <button type="button" className="data-quality-exclude" data-exclude-episode={props.entry.episode} onClick={() => props.onExclude(worst.code)}>
+          Exclude
+        </button>
+        {inspect}
+      </span>
     </span>
   );
 }

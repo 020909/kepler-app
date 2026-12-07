@@ -174,8 +174,12 @@ describe('K11.16 the slice builder saves the filtered ids, not the whole dataset
     });
     const tagged = Number(container.querySelector('[data-slice-count]')?.getAttribute('data-slice-count'));
     expect(tagged).toBe(10);
+    // More filters is a popover now: open it, then the skew field is in the document.
     act(() => {
-      const skew = container.querySelector('[data-filter-skew]') as HTMLInputElement;
+      (container.querySelector('[data-data-more]') as HTMLElement).click();
+    });
+    act(() => {
+      const skew = document.querySelector('[data-filter-skew]') as HTMLInputElement;
       skew.value = '100';
       skew.dispatchEvent(new Event('input', { bubbles: true }));
     });

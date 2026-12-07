@@ -103,16 +103,18 @@ describe('the quality score on the Data station', () => {
     act(() => root.render(<DataStation source={SOURCE} quality={QUALITY} />));
     const firstRow = (): string | null => container.querySelector('[data-episode-row]')?.getAttribute('data-episode-row') ?? null;
     expect(firstRow()).toBe('3');
-    const select = container.querySelector('[data-data-sort]') as HTMLSelectElement;
-    act(() => {
-      select.value = 'frames';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    // The sort is Kepler's own menu (7 Dec 2026): open it, then press an option.
+    const choose = (key: string): void => {
+      act(() => {
+        (container.querySelector('[data-data-sort]') as HTMLElement).click();
+      });
+      act(() => {
+        (document.querySelector(`[data-data-sort-option="${key}"]`) as HTMLElement).click();
+      });
+    };
+    choose('frames');
     expect(firstRow()).toBe('9');
-    act(() => {
-      select.value = 'episode';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    choose('episode');
     expect(firstRow()).toBe('0');
   });
 

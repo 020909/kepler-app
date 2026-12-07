@@ -574,3 +574,14 @@ describe('what the key must never reach', () => {
     }
   });
 });
+
+describe('a model on this Mac (7 Dec 2026)', () => {
+  it('lifts the ceiling to raw for the local provider on a loopback address, and nowhere else', async () => {
+    const { effectiveCeiling } = await import('../src/main/agent/gateway.ts');
+    expect(effectiveCeiling({ kind: 'local', baseUrl: 'http://127.0.0.1:11434' }, 'numeric')).toBe('raw');
+    expect(effectiveCeiling({ kind: 'local', baseUrl: 'http://localhost:1234/v1' }, 'redacted')).toBe('raw');
+    expect(effectiveCeiling({ kind: 'local', baseUrl: 'http://10.0.0.5:11434' }, 'numeric')).toBe('numeric');
+    expect(effectiveCeiling({ kind: 'anthropic', baseUrl: 'http://127.0.0.1:9999' }, 'numeric')).toBe('numeric');
+    expect(effectiveCeiling({ kind: 'local', baseUrl: 'http://127.0.0.1:11434' }, 'secret')).toBe('secret');
+  });
+});

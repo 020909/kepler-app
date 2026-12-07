@@ -9,10 +9,11 @@ import { useSelection } from '@renderer/state/selection';
 import { StationGlyph } from './Glyphs';
 import { KeplerMark } from './KeplerMark';
 import { rateLine } from '../../../shared/iteration';
-import { ArrowLeft, ArrowRight, Check, ListFilter, Plus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronRight, ListFilter, Plus, X } from 'lucide-react';
+import { useAgentActivity } from '@renderer/state/agent-activity';
+import { AccountChip } from './AccountChip';
 import { useLoopRun, type LoopTask } from '@renderer/state/loop-run';
 import { goBack, goForward, useStationHistory } from '@renderer/state/history';
-import { focusAsk } from '@renderer/state/loop-actions';
 import { ago } from '../stations/loop/loop';
 import { openFolderFlow } from '@renderer/state/open-folder';
 import { useWorkbench } from '@renderer/state/workbench';
@@ -31,6 +32,8 @@ const PRIMARY: readonly StationId[] = ['data', 'train', 'evaluate', 'code'];
  * a glyph a person has to learn is a glyph they avoid.
  */
 const START_DISMISSED = 'kepler.gettingStarted.dismissed';
+const MORE_OPEN = 'kepler.rail.moreOpen';
+const START_OPEN = 'kepler.gettingStarted.open';
 
 export function Rail(): JSX.Element {
   const station = useKeplerStore((state) => state.station);
@@ -93,7 +96,24 @@ export function Rail(): JSX.Element {
     );
   };
 
-  const [moreOpen, setMoreOpen] = useState(false);
+  /** More remembers whether it was left open, across windows. */
+  const [moreOpen, setMoreOpenState] = useState(() => {
+    try {
+      return window.localStorage.getItem(MORE_OPEN) === 'yes';
+    } catch {
+      return false;
+    }
+  });
+  const setMoreOpen = (open: boolean): void => {
+    setMoreOpenState(open);
+    try {
+      window.localStorage.setItem(MORE_OPEN, open ? 'yes' : 'no');
+    } catch {
+      // A refused store keeps the choice for this window only.
+    }
+  };
+  const moreShown = moreOpen || FOLDED.has(station);
+  const agent = useAgentActivity();
   const primary = STATIONS.find((candidate) => candidate.id === 'loop');
   const rest = STATIONS.filter((candidate) => candidate.id !== 'loop');
   const root = useKeplerStore((state) => openRoot(state));
@@ -101,7 +121,6 @@ export function Rail(): JSX.Element {
 
   const workbenchRoot = useWorkbench((state) => state.root);
   /** Once a project or dataset is open, the checklist folds to its summary so it cannot take the sidebar. */
-  const projectOpen = root !== null || workbenchRoot !== null || dataset.status !== 'idle';
   /** Getting started can be put away for good; the choice outlives the window. */
   const [startDismissed, setStartDismissed] = useState(() => {
     try {
@@ -110,6 +129,22 @@ export function Rail(): JSX.Element {
       return false;
     }
   });
+  /** 7 Dec 2026: the checklist is a one-line pill; it opens on a press and remembers that. */
+  const [startOpen, setStartOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(START_OPEN) === 'yes';
+    } catch {
+      return false;
+    }
+  });
+  const setStartOpenPersisted = (open: boolean): void => {
+    setStartOpen(open);
+    try {
+      window.localStorage.setItem(START_OPEN, open ? 'yes' : 'no');
+    } catch {
+      // A refused store keeps the choice for this window only.
+    }
+  };
   const dismissStart = (): void => {
     setStartDismissed(true);
     try {
@@ -157,15 +192,17 @@ export function Rail(): JSX.Element {
   return (
     <nav className="rail" aria-label="Stations">
       <div className="rail-head">
-        <KeplerMark size={20} small title="" className="rail-logo" />
-        <span className="rail-brand">
-          <span className="rail-wordmark">Kepler</span>
-          {folder === null ? null : (
-            <span className="rail-folder" title={root ?? undefined}>
-              {folder}
-            </span>
-          )}
-        </span>
+        <button type="button" className="rail-home-link" data-rail-home title="Go to Home" onClick={() => setStation('loop')}>
+          <KeplerMark size={20} small title="" className="rail-logo" />
+          <span className="rail-brand">
+            <span className="rail-wordmark">Kepler</span>
+            {folder === null ? null : (
+              <span className="rail-folder" title={root ?? undefined}>
+                {folder}
+              </span>
+            )}
+          </span>
+        </button>
         <span className="rail-nav">
           <button type="button" className="rail-nav-button" aria-label="Back" title="Back ⌘[" disabled={canBack === false} onClick={goBack}>
             <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -196,7 +233,7 @@ export function Rail(): JSX.Element {
       </button>
       <div className="rail-scroll" data-rail-scroll>
       {primary === undefined ? null : <div className="rail-stations">{renderStation(primary)}</div>}
-      {tasks.length === 0 && liveTests.length === 0 ? null : (
+      {tasks.length === 0 && liveTests.length === 0 && agent.prompt === null ? null : (
         <>
           <div className="rail-group">
             <span>Tasks</span>
@@ -226,7 +263,29 @@ export function Rail(): JSX.Element {
               </button>
             </span>
           </div>
-          <div className="rail-tasks" data-rail-tasks={Math.min(tasks.length + liveTests.length, 8)}>
+          <div className="rail-tasks" data-rail-tasks={Math.min(tasks.length + liveTests.length + (agent.prompt === null ? 0 : 1), 9)}>
+            {agent.prompt === null ? null : (
+              <div className="rail-task" data-rail-agent-task data-status={agent.running ? 'running' : 'done'} aria-current={station === 'loop'}>
+                <button
+                  type="button"
+                  className="rail-task-open"
+                  onClick={() => {
+                    useAgentActivity.getState().set({ unread: false });
+                    setStation('loop');
+                  }}
+                  title={`${agent.prompt} · ${agent.running ? 'Answering' : 'Answered'}`}
+                >
+                  <span
+                    className="rail-task-mark"
+                    data-status={agent.running ? 'agent' : 'done'}
+                    data-unread={agent.unread ? 'yes' : 'no'}
+                    aria-label={agent.running ? 'Answering' : agent.unread ? 'Answered, new' : 'Answered'}
+                  />
+                  <span className="rail-task-title">{agent.prompt}</span>
+                  <span className="rail-task-time">{agent.running ? '' : 'Agent'}</span>
+                </button>
+              </div>
+            )}
             {/* K31: a model test on Kaggle is a task too, with its stage, until it finishes. */}
             {liveTests.map((run) => (
               <div key={run.id} className="rail-task" data-rail-model-test={run.id} data-status="running">
@@ -264,10 +323,24 @@ export function Rail(): JSX.Element {
           .filter((candidate): candidate is (typeof STATIONS)[number] => candidate !== undefined)
           .map(renderStation)}
       </div>
-      <details className="rail-more" data-rail-more open={moreOpen || FOLDED.has(station)} onToggle={(event) => setMoreOpen(event.currentTarget.open)}>
-        <summary className="rail-group rail-more-summary">More</summary>
-        <div className="rail-stations">{rest.filter((candidate) => FOLDED.has(candidate.id)).map(renderStation)}</div>
-      </details>
+      <div className="rail-more" data-rail-more data-open={moreShown ? 'true' : 'false'}>
+        <button
+          type="button"
+          className="rail-group rail-more-toggle"
+          data-rail-more-toggle
+          aria-label="More"
+          title="More"
+          aria-expanded={moreShown}
+          aria-controls="rail-more-body"
+          onClick={() => setMoreOpen(!moreShown)}
+        >
+          <span>More</span>
+          <ChevronRight className="rail-more-chevron" size={14} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+        <div className="rail-more-body" id="rail-more-body" data-open={moreShown ? 'true' : 'false'} inert={moreShown ? undefined : true}>
+          <div className="rail-stations">{rest.filter((candidate) => FOLDED.has(candidate.id)).map(renderStation)}</div>
+        </div>
+      </div>
       {iterations.length === 0 ? null : (
         <>
           <p className="rail-group">Recent runs</p>
@@ -305,11 +378,12 @@ export function Rail(): JSX.Element {
         once all three are done.
       */}
       {steps.every((step) => step.done) || startDismissed ? null : (
-        <details className="rail-start" data-rail-start={steps.filter((step) => step.done).length} data-rail-start-open={projectOpen ? 'no' : 'yes'} open={!projectOpen}>
-          <summary className="rail-start-head" title={projectOpen ? 'Getting started folds away while a project is open; open it to see the remaining steps' : 'Four steps from a fresh install to a real result'}>
+        <details className="rail-start" data-rail-start={steps.filter((step) => step.done).length} data-rail-start-open={startOpen ? 'yes' : 'no'} open={startOpen} onToggle={(event) => setStartOpenPersisted(event.currentTarget.open)}>
+          <summary className="rail-start-head" title={startOpen ? 'Hide the steps' : 'Four steps from a fresh install to a real result'}>
+            <span className="rail-start-ring" aria-hidden="true" style={{ ['--done' as string]: String(steps.filter((step) => step.done).length / steps.length) }} />
             <span>Getting started</span>
             <span className="rail-start-count">
-              {steps.filter((step) => step.done).length} of {steps.length}
+              {steps.filter((step) => step.done).length}/{steps.length}
             </span>
 
           </summary>
@@ -350,22 +424,7 @@ export function Rail(): JSX.Element {
         </details>
       )}
       <div className="rail-foot">
-        <button
-          type="button"
-          className="rail-station"
-          data-rail-agent
-          aria-label="Ask the agent ⌘J"
-          title="Ask the agent ⌘J"
-          aria-keyshortcuts="Meta+J Control+J"
-          aria-pressed={false}
-          onClick={() => focusAsk()}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
-            <path d="M2.5 3.5h11v7.5H6l-3.5 2.5z" />
-          </svg>
-          <span className="rail-label">Agent</span>
-          <kbd className="rail-kbd" aria-hidden="true">⌘J</kbd>
-        </button>
+        <AccountChip />
         <button
           type="button"
           className="rail-station"

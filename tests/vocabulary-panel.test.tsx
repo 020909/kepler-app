@@ -111,6 +111,7 @@ describe('the vocabulary panel', () => {
 
   const open = async (): Promise<void> => {
     await act(async () => {
+      window.localStorage.setItem('kepler.code.inspectorTab', 'words');
       root.render(<Workbench />);
       await Promise.resolve();
     });

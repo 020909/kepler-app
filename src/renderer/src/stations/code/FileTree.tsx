@@ -46,7 +46,7 @@ export function FileTree(): JSX.Element {
   return (
     <div className="wb-tree">
       <div className="wb-tree-head">
-        <span className="wb-tree-title">Files</span>
+        <span className="wb-tree-title">Explorer</span>
         <span className="wb-tree-root" title={root ?? ''}>
           {root === null ? '' : folderName(root)}
         </span>

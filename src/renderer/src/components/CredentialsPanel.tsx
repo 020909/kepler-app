@@ -3,7 +3,11 @@ import { Icon } from './kit/icons';
 import { UpdatePanel } from './UpdatePanel';
 import { ReportProblem } from './ReportProblem';
 import { AboutBuild, DiagnosticsPanel, type ChannelReading, type DiagnosticsProbe } from './DiagnosticsPanel';
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { Fragment, useEffect, useRef, useState, type JSX } from 'react';
+import { ThemeCards } from './ThemeCards';
+import { ACCOUNT_HOST } from '../../../shared/account';
+import { startTour } from './SpotlightTour';
+import { AccountSection } from './AccountSettings';
 import type { CredentialStatus } from '../../../main/credentials/index.ts';
 import type { HubTokenStatus } from '../../../main/hub/token.ts';
 import { BookOpen, Code2, Cpu, Info, Keyboard, Palette, Plug, RefreshCw, Search, Server, Shield, UserRound, Microchip } from 'lucide-react';
@@ -47,7 +51,39 @@ const SHORTCUT_ROWS: readonly { readonly label: string; readonly keys: readonly 
   ...STATION_IDS.map((station, index) => ({ label: stationById(station).title, keys: ['⌘', String(index + 1)] })),
 ];
 
-export function CredentialsPanel({ onClose }: { readonly onClose: () => void }): JSX.Element {
+/** Every page the sheet has, in nav order; a section id is also the page it lives on. */
+type PageId =
+  | 'settings-appearance'
+  | 'settings-editor'
+  | 'settings-model'
+  | 'settings-mcp'
+  | 'settings-skills'
+  | 'settings-kaggle'
+  | 'settings-compute'
+  | 'settings-privacy'
+  | 'settings-profile'
+  | 'settings-updates'
+  | 'settings-shortcuts'
+  | 'settings-about';
+
+/** Pages that hold more than one section keep each section's own heading. */
+const MULTI_SECTION: ReadonlySet<string> = new Set(['settings-appearance', 'settings-kaggle', 'settings-profile', 'settings-privacy']);
+
+/** A section id from anywhere in the app, resolved to the page that holds it. */
+export function pageForSection(section: string | null | undefined): PageId {
+  if (section === 'settings-huggingface') return 'settings-kaggle';
+  const known: readonly string[] = [
+    'settings-appearance', 'settings-editor', 'settings-model', 'settings-mcp', 'settings-skills', 'settings-kaggle',
+    'settings-compute', 'settings-privacy', 'settings-profile', 'settings-updates', 'settings-shortcuts', 'settings-about',
+  ];
+  return section !== null && section !== undefined && known.includes(section) ? (section as PageId) : 'settings-appearance';
+}
+
+export function CredentialsPanel({ onClose, section }: { readonly onClose: () => void; readonly section?: string | null }): JSX.Element {
+  const [page, setPage] = useState<PageId>(() => pageForSection(section));
+  useEffect(() => {
+    if (section !== undefined && section !== null) setPage(pageForSection(section));
+  }, [section]);
   const [status, setStatus] = useState<CredentialStatus | null>(null);
   /**
    * Which update channel this build is on, read once.
@@ -318,6 +354,205 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
     { heading: 'Connections', items: [{ id: 'settings-kaggle', label: 'Integrations', Glyph: Plug }, { id: 'settings-compute', label: 'Compute', Glyph: Microchip }] },
     { heading: 'App', items: [{ id: 'settings-privacy', label: 'Privacy', Glyph: Shield }, { id: 'settings-profile', label: 'Profile', Glyph: UserRound }, { id: 'settings-updates', label: 'Updates', Glyph: RefreshCw }, { id: 'settings-shortcuts', label: 'Shortcuts', Glyph: Keyboard }, { id: 'settings-about', label: 'About', Glyph: Info }] },
   ] as const;
+  const allItems: readonly { readonly id: PageId; readonly label: string }[] = groups.flatMap((group) => [...group.items] as { id: PageId; label: string }[]);
+  const ALL_PAGES = allItems.map((item) => item.id);
+
+
+  const sectionsFor = (one: PageId): JSX.Element | null => {
+    switch (one) {
+      case 'settings-appearance':
+        return (
+          <>
+            <ThemeCards />
+            <RegistrySection groupId="appearance" id="settings-appearance" title="Interface" exclude={['appearance.theme']} />
+          </>
+        );
+      case 'settings-editor':
+        return <RegistrySection groupId="editor" id="settings-editor" />;
+      case 'settings-model':
+        return (
+          <section id="settings-model" aria-label="Model" className="models-page">
+            <ModelRow open providers />
+          </section>
+        );
+      case 'settings-mcp':
+        return <McpSection />;
+      case 'settings-skills':
+        return <SkillsSection onUse={onClose} />;
+      case 'settings-kaggle':
+        return (
+          <>
+              <SettingsSection id="settings-kaggle" title="Kaggle">
+                <SettingsRow
+                  title="Account"
+                  description="Fits run on Kaggle under this account."
+                  status={
+                    <span className={`cred-state${status?.present === true ? ' cred-state-on' : ''}`}>{state}</span>
+                  }
+                  control={
+                    status?.present === true ? (
+                      <Button variant="outline" size="sm" type="button" disabled={busy} onClick={forget}>
+                        Forget
+                      </Button>
+                    ) : undefined
+                  }
+                />
+                <SettingsRow title={status?.present === true ? 'Replace the key' : 'Connect'}>
+                  <form
+                    className="cred-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      save();
+                    }}
+                  >
+                    <Input
+                      aria-label="Username"
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="Username"
+                    />
+                    <Input
+                      aria-label="API key"
+                      type="password"
+                      value={key}
+                      onChange={(event) => setKey(event.target.value)}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="API key"
+                    />
+                    <Button type="submit" size="sm" disabled={busy || username.trim() === '' || key.trim() === ''}>
+                      {status?.present === true ? 'Replace' : 'Save'}
+                    </Button>
+                  </form>
+                  {sentence === null ? null : <p className="cred-sentence">{sentence}</p>}
+                </SettingsRow>
+              </SettingsSection>
+              <SettingsSection id="settings-huggingface" title="Hugging Face">
+                <SettingsRow
+                  title="Access token"
+                  description="Gated and private datasets need one. Public datasets never do."
+                  status={
+                    <span
+                      className={`cred-state${hfStatus?.present === true ? ' cred-state-on' : ''}`}
+                      data-hub-token-state={hfStatus === null ? 'checking' : hfStatus.present ? 'saved' : 'absent'}
+                      title={hfFull}
+                    >
+                      {hfState}
+                    </span>
+                  }
+                  control={
+                    hfStatus?.present === true ? (
+                      <Button variant="outline" size="sm" type="button" disabled={hfBusy} onClick={forgetHf}>
+                        Remove
+                      </Button>
+                    ) : undefined
+                  }
+                />
+                <SettingsRow title={hfStatus?.present === true ? 'Replace the token' : 'Add a token'}>
+                  <form
+                    className="cred-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      saveHf();
+                    }}
+                  >
+                    <Input
+                      aria-label="Hugging Face token"
+                      type="password"
+                      value={hfToken}
+                      onChange={(event) => setHfToken(event.target.value)}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="hf_..."
+                    />
+                    <Button type="submit" size="sm" disabled={hfBusy || hfToken.trim() === ''}>
+                      {hfStatus?.present === true ? 'Replace' : 'Save'}
+                    </Button>
+                  </form>
+                  {hfSentence === null ? null : <p className="cred-sentence">{hfSentence}</p>}
+                  <p className="cred-sentence" title={hfFull}>
+                    {hfShort}
+                  </p>
+                </SettingsRow>
+              </SettingsSection>
+          </>
+        );
+      case 'settings-compute':
+        return <ComputeSection kaggleReady={status === null ? null : status.present === true} />;
+      case 'settings-privacy':
+        return (
+          <>
+            <RegistrySection groupId="privacy" id="settings-privacy" />
+            <SettingsSection id="settings-network" title="What reaches the network">
+              <SettingsRow
+                title="Kyros Labs account"
+                description={`Only when you press Sign in, and only to ${ACCOUNT_HOST}. Runs, data and keys never go there.`}
+              />
+            </SettingsSection>
+          </>
+        );
+      case 'settings-profile':
+        return (
+          <>
+            <AccountSection />
+            <ProfileSection />
+          </>
+        );
+      case 'settings-updates':
+        return (
+            <SettingsSection id="settings-updates" title="Updates">
+              <SettingsRow title="Version">
+                <UpdatePanel probe={update} />
+              </SettingsRow>
+              <SettingsRow title="Diagnostics">
+                <DiagnosticsPanel reading={channel} probe={diagnostics} />
+              </SettingsRow>
+            </SettingsSection>
+        );
+      case 'settings-shortcuts':
+        return (
+            <SettingsSection id="settings-shortcuts" title="Shortcuts">
+              {SHORTCUT_ROWS.map((row) => (
+                <SettingsRow
+                  key={row.label}
+                  title={row.label}
+                  control={
+                    <KbdGroup>
+                      {row.keys.map((key) => (
+                        <Kbd key={key}>{key}</Kbd>
+                      ))}
+                    </KbdGroup>
+                  }
+                />
+              ))}
+            </SettingsSection>
+        );
+      case 'settings-about':
+        return (
+            <SettingsSection id="settings-about" title="About">
+              <SettingsRow title="Report a problem">
+                <ReportProblem write={bridge?.exportDiagnostics === undefined ? undefined : (request) => bridge.exportDiagnostics(request)} />
+              </SettingsRow>
+              <SettingsRow
+              title="Tour"
+              description="Four stops: the sidebar, the composer, Data and Evaluate."
+              control={
+                <Button variant="outline" size="sm" type="button" data-tour-replay onClick={() => { onClose(); startTour(); }}>
+                  Replay
+                </Button>
+              }
+            />
+            <SettingsRow title="This build">
+                <AboutBuild reading={channel} />
+              </SettingsRow>
+            </SettingsSection>
+        );
+      default:
+        return null;
+    }
+  };
 
   return (
     <div className="cred-scrim" onClick={onClose}>
@@ -349,7 +584,12 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
                   type="button"
                   className="cred-nav-item"
                   data-settings-goto={id}
-                  onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  aria-current={page === id && query.trim() === '' ? 'page' : undefined}
+                  onClick={() => {
+                    setQuery('');
+                    setPage(id);
+                    bodyRef.current?.scrollTo({ top: 0 });
+                  }}
                 >
                   <Glyph size={15} strokeWidth={1.6} />
                   {label}
@@ -365,162 +605,14 @@ export function CredentialsPanel({ onClose }: { readonly onClose: () => void }):
             <Icon name="close" />
           </button>
 
-          <RegistrySection groupId="appearance" id="settings-appearance" />
-          <RegistrySection groupId="editor" id="settings-editor" />
-
-          <SettingsSection id="settings-model" title="Model">
-            <SettingsRow title="Provider and model" description="Where the agent's answers come from.">
-              <ModelRow open providers />
-            </SettingsRow>
-          </SettingsSection>
-
-          <McpSection />
-          <SkillsSection onUse={onClose} />
-
-          <SettingsSection id="settings-kaggle" title="Kaggle">
-            <SettingsRow
-              title="Account"
-              description="Fits run on Kaggle under this account."
-              status={
-                <span className={`cred-state${status?.present === true ? ' cred-state-on' : ''}`}>{state}</span>
-              }
-              control={
-                status?.present === true ? (
-                  <Button variant="outline" size="sm" type="button" disabled={busy} onClick={forget}>
-                    Forget
-                  </Button>
-                ) : undefined
-              }
-            />
-            <SettingsRow title={status?.present === true ? 'Replace the key' : 'Connect'}>
-              <form
-                className="cred-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  save();
-                }}
-              >
-                <Input
-                  aria-label="Username"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="Username"
-                />
-                <Input
-                  aria-label="API key"
-                  type="password"
-                  value={key}
-                  onChange={(event) => setKey(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="API key"
-                />
-                <Button type="submit" size="sm" disabled={busy || username.trim() === '' || key.trim() === ''}>
-                  {status?.present === true ? 'Replace' : 'Save'}
-                </Button>
-              </form>
-              {sentence === null ? null : <p className="cred-sentence">{sentence}</p>}
-            </SettingsRow>
-          </SettingsSection>
-
-          {/*
-            The token a gated dataset asks for.
-
-            It sits beside the Kaggle card rather than in a section of its own invention, because the
-            refusal a person meets on a gated dataset says "it needs a Hub token" and this is the row
-            that answers it. The field is a password input that clears on save, and nothing on this
-            row can render the value: the status line says whether an item is there, never what it is.
-          */}
-          <SettingsSection id="settings-huggingface" title="Hugging Face">
-            <SettingsRow
-              title="Access token"
-              description="Gated and private datasets need one. Public datasets never do."
-              status={
-                <span
-                  className={`cred-state${hfStatus?.present === true ? ' cred-state-on' : ''}`}
-                  data-hub-token-state={hfStatus === null ? 'checking' : hfStatus.present ? 'saved' : 'absent'}
-                  title={hfFull}
-                >
-                  {hfState}
-                </span>
-              }
-              control={
-                hfStatus?.present === true ? (
-                  <Button variant="outline" size="sm" type="button" disabled={hfBusy} onClick={forgetHf}>
-                    Remove
-                  </Button>
-                ) : undefined
-              }
-            />
-            <SettingsRow title={hfStatus?.present === true ? 'Replace the token' : 'Add a token'}>
-              <form
-                className="cred-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  saveHf();
-                }}
-              >
-                <Input
-                  aria-label="Hugging Face token"
-                  type="password"
-                  value={hfToken}
-                  onChange={(event) => setHfToken(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="hf_..."
-                />
-                <Button type="submit" size="sm" disabled={hfBusy || hfToken.trim() === ''}>
-                  {hfStatus?.present === true ? 'Replace' : 'Save'}
-                </Button>
-              </form>
-              {hfSentence === null ? null : <p className="cred-sentence">{hfSentence}</p>}
-              <p className="cred-sentence" title={hfFull}>
-                {hfShort}
-              </p>
-            </SettingsRow>
-          </SettingsSection>
-
-          <ComputeSection kaggleReady={status === null ? null : status.present === true} />
-
-          <RegistrySection groupId="privacy" id="settings-privacy" />
-          <ProfileSection />
-
-          <SettingsSection id="settings-updates" title="Updates">
-            <SettingsRow title="Version">
-              <UpdatePanel probe={update} />
-            </SettingsRow>
-            <SettingsRow title="Diagnostics">
-              <DiagnosticsPanel reading={channel} probe={diagnostics} />
-            </SettingsRow>
-          </SettingsSection>
-
-          {/* Every key the window answers, after Devin's shortcuts page: one row each, the keys on the right. */}
-          <SettingsSection id="settings-shortcuts" title="Shortcuts">
-            {SHORTCUT_ROWS.map((row) => (
-              <SettingsRow
-                key={row.label}
-                title={row.label}
-                control={
-                  <KbdGroup>
-                    {row.keys.map((key) => (
-                      <Kbd key={key}>{key}</Kbd>
-                    ))}
-                  </KbdGroup>
-                }
-              />
-            ))}
-          </SettingsSection>
-
-          <SettingsSection id="settings-about" title="About">
-            <SettingsRow title="Report a problem">
-              <ReportProblem write={bridge?.exportDiagnostics === undefined ? undefined : (request) => bridge.exportDiagnostics(request)} />
-            </SettingsRow>
-            <SettingsRow title="This build">
-              <AboutBuild reading={channel} />
-            </SettingsRow>
-          </SettingsSection>
+          {query.trim() === '' ? (
+            <div className="cred-page" key={page} data-settings-page={page} data-single={MULTI_SECTION.has(page) ? 'no' : 'yes'}>
+              <h2 className="cred-page-title">{allItems.find((item) => item.id === page)?.label ?? 'Settings'}</h2>
+              {sectionsFor(page)}
+            </div>
+          ) : (
+            ALL_PAGES.map((one) => <Fragment key={one}>{sectionsFor(one)}</Fragment>)
+          )}
 
           <div className="cred-foot">
             <Button variant="ghost" size="sm" type="button" onClick={onClose}>

@@ -54,16 +54,30 @@ export function SettingsRow({
   description,
   status,
   control,
+  leading,
   children,
   className,
   ...props
 }: Omit<ComponentProps<'div'>, 'title'> & {
   readonly title: ReactNode;
+  /** A mark on the left of the row: the service's logo. */
+  readonly leading?: ReactNode;
   readonly description?: ReactNode;
   readonly status?: ReactNode;
   readonly control?: ReactNode;
   readonly children?: ReactNode;
 }) {
+  const text = (
+    <div className="min-w-0 flex-1 space-y-1">
+      <div className="flex min-h-5 items-center gap-1.5">
+        <h4 className="text-[13px] font-medium text-foreground">{title}</h4>
+        {status}
+      </div>
+      {description === undefined ? null : (
+        <p className="max-w-2xl text-pretty text-xs leading-normal text-muted-foreground">{description}</p>
+      )}
+    </div>
+  );
   return (
     <div
       data-slot="settings-row"
@@ -71,15 +85,14 @@ export function SettingsRow({
       className={cn('@container/settings-row rounded-xl px-4', children === undefined ? 'py-3' : 'pt-3 pb-3', className)}
     >
       <div className="flex flex-col gap-3 @min-[32rem]/settings-row:grid @min-[32rem]/settings-row:grid-cols-[minmax(0,1fr)_auto] @min-[32rem]/settings-row:items-center @min-[32rem]/settings-row:gap-8">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex min-h-5 items-center gap-1.5">
-            <h4 className="text-[13px] font-medium text-foreground">{title}</h4>
-            {status}
+        {leading === undefined ? (
+          text
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            {leading}
+            {text}
           </div>
-          {description === undefined ? null : (
-            <p className="max-w-2xl text-pretty text-xs leading-normal text-muted-foreground">{description}</p>
-          )}
-        </div>
+        )}
         {control === undefined ? null : (
           <div className="flex w-full min-w-0 shrink-0 items-center gap-2 @min-[32rem]/settings-row:w-auto @min-[32rem]/settings-row:justify-end">
             {control}

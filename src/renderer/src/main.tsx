@@ -6,6 +6,8 @@ import { installKeymap } from './state/keys';
 import { GalleryStation } from './stations/gallery/GalleryStation';
 import { galleryRoute } from './stations/gallery/gallery-route';
 import './app.css';
+/* Last, after every component sheet: the 7 Dec 2026 overhaul layer (design/overhaul.css). */
+import './design/overhaul.css';
 
 const container = document.getElementById('root');
 if (!container) {

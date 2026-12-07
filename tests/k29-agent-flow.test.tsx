@@ -241,7 +241,7 @@ describe('shortcuts', () => {
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
-    await act(async () => root.render(<CredentialsPanel onClose={() => undefined} />));
+    await act(async () => root.render(<CredentialsPanel section="settings-shortcuts" onClose={() => undefined} />));
     const section = container.querySelector('#settings-shortcuts');
     expect(section?.textContent).toContain('New task');
     expect(section?.textContent).toContain('Previous task');

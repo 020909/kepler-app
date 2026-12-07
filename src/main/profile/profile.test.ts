@@ -50,7 +50,7 @@ describe('local profile (K31, M9)', () => {
     const answer = await deleteProfile(root, DELETE_PHRASE, async (service) => (cleared.push(service), service !== 'kepler-kaggle'));
     expect(answer.deleted).toBe(true);
     expect(cleared).toEqual([...KEPLER_SERVICES]);
-    expect(answer.keys).toEqual(['kepler-provider-key', 'kepler-hub-token', 'kepler-envelope-key']);
+    expect(answer.keys).toEqual(['kepler-provider-key', 'kepler-hub-token', 'kepler-envelope-key', 'kepler-account']);
     expect((await readdir(root)).sort()).toEqual(['Cookies', 'GPUCache', 'declarative_performance_observer.db', 'lerobot-venv']);
   });
 });
