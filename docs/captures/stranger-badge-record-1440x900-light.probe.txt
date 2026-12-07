@@ -1,9 +1,9 @@
 scene: stranger-badge-record-1440x900-light
 image: docs/captures/stranger-badge-record-1440x900-light.png
 pixels: 1440x900
-sha256: d483bb6446bfcf6e2285bf921f76c949dc716245dd1e2b421fb68e5afce970d9
-frame: 226 distinct colours, 76.9% dominant
-taken: 2026-12-07T02:22:06.251Z
+sha256: db621f8c17413d975239d6c8235c40415c1eba3c8210b984ea06666aad65c6e6
+frame: 259 distinct colours, 76.8% dominant
+taken: 2026-12-07T03:44:03.207Z
 
 title: Kepler
 station: record

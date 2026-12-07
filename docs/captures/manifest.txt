@@ -80,10 +80,6 @@ stranger-compare-caveat-1280x800-dark | 1280x800 | 1127c | 43% | bd3483a542fc0e1
 stranger-compare-caveat-1280x800-light | 1280x800 | 710c | 51.5% | 7f74f2c4b735fdee | evaluate | none | 1365ch | 1×In 4 of 50 episodes the simulator moved 
 stranger-compare-caveat-1440x900-dark | 1440x900 | 857c | 45.5% | ccadcec7b3190e79 | evaluate | none | 1365ch | 1×In 4 of 50 episodes the simulator moved 
 stranger-compare-caveat-1440x900-light | 1440x900 | 555c | 53.9% | f37ed7f3f85ca6af | evaluate | none | 1365ch | 1×In 4 of 50 episodes the simulator moved 
-stranger-badge-record-1280x800-dark | 1280x800 | 601c | 76.1% | 844e4994ca867426 | record | none | 6535ch | 1×Stand-in tested · Unverified on hardware
-stranger-badge-record-1280x800-light | 1280x800 | 235c | 75.8% | a5af69f6a30f5c46 | record | none | 8461ch | 1×Stand-in tested · Unverified on hardware
-stranger-badge-record-1440x900-dark | 1440x900 | 500c | 77% | 35b045f6bc0178db | record | none | 8459ch | 1×Stand-in tested · Unverified on hardware
-stranger-badge-record-1440x900-light | 1440x900 | 226c | 76.9% | d483bb6446bfcf6e | record | none | 8460ch | 1×Stand-in tested · Unverified on hardware
 stranger-lanes-1280x800-light | 1280x800 | 230c | 66.3% | 9ea822554acb6923 | loop | needs-you | 1032ch | 1×Four lanes4 of 4 answeredData curatorans
 stranger-lanes-1440x900-light | 1440x900 | 216c | 69.1% | e293aee314285895 | loop | needs-you | 1114ch | 1×Four lanes4 of 4 answeredData curatorans
 stranger-lanes-1280x800-dark | 1280x800 | 604c | 66.3% | 76a9533c6e7f5e2d | loop | needs-you | 1032ch | 1×Four lanes4 of 4 answeredData curatorans
@@ -108,3 +104,7 @@ stranger-badge-ros2-1280x800-dark | 1280x800 | 693c | 37.4% | 83834dbe4289f657 |
 stranger-badge-ros2-1280x800-light | 1280x800 | 636c | 37.4% | 4582bb2e04a68b43 | loop | needs-you | 1064ch | 1×Bring up the armbring up the SO-101 over
 stranger-badge-ros2-1440x900-dark | 1440x900 | 621c | 39.5% | e5932a558f610776 | loop | needs-you | 1064ch | 1×Bring up the armbring up the SO-101 over
 stranger-badge-ros2-1440x900-light | 1440x900 | 630c | 39.5% | 78becd8a418ad380 | loop | needs-you | 1072ch | 1×Bring up the armbring up the SO-101 over
+stranger-badge-record-1280x800-dark | 1280x800 | 617c | 76% | ed01f59a98a762a0 | record | none | 6535ch | 1×Stand-in tested · Unverified on hardware
+stranger-badge-record-1280x800-light | 1280x800 | 236c | 75.6% | 1e59f1fa790c06d7 | record | none | 8459ch | 1×Stand-in tested · Unverified on hardware
+stranger-badge-record-1440x900-dark | 1440x900 | 537c | 76.8% | c91af2f6524d2b80 | record | none | 8458ch | 1×Stand-in tested · Unverified on hardware
+stranger-badge-record-1440x900-light | 1440x900 | 259c | 76.8% | db621f8c17413d97 | record | none | 8460ch | 1×Stand-in tested · Unverified on hardware
