@@ -4,7 +4,7 @@
  * simulation-only label beside the robot claim. A page that loads a CDN is a page that can change
  * under the reader.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -48,6 +48,29 @@ describe('the landing page', () => {
     // page's own 64-character hash above is the whole contract.
     for (const { name, hash } of shipped) {
       expect(html, `${name} is quoted on the page`).toContain(hash);
+    }
+  });
+
+  it("quotes each dmg's size and the commit the packaged app reports", () => {
+    const html = readFileSync(path.join(ROOT, 'site', 'index.html'), 'utf8');
+    const ready = readFileSync(path.join(ROOT, 'docs', 'beta', 'readiness.md'), 'utf8');
+    const readme = readFileSync(path.join(ROOT, 'docs', 'beta', 'README.md'), 'utf8');
+    const infoFile = path.join(ROOT, 'dist', 'Kepler-x64.app', 'Contents', 'Resources', 'app', 'build-info.json');
+    if (existsSync(infoFile)) {
+      const info = JSON.parse(readFileSync(infoFile, 'utf8')) as { commit?: string; dirty?: boolean };
+      expect(info.dirty, 'the packaged app was built from a dirty tree').toBe(false);
+      expect(info.commit, 'the packaged app reports no commit').toBeTruthy();
+      for (const [name, text] of [['site', html], ['readiness', ready], ['README', readme]] as const) {
+        expect(text, `${name} does not quote ${String(info.commit)}`).toContain(String(info.commit));
+      }
+    }
+    for (const name of ['Kepler-arm64.dmg', 'Kepler-x64.dmg']) {
+      const file = path.join(ROOT, 'dist', name);
+      if (!existsSync(file)) continue;
+      const bytes = statSync(file).size;
+      expect(html, `${name}'s byte count is on the page`).toContain(`${bytes.toLocaleString('en-US')} bytes`);
+      expect(ready, `${name}'s byte count is in readiness`).toContain(bytes.toLocaleString('en-US'));
+      expect(html, `${name}'s rounded size is on the page`).toContain(`${(bytes / 1_000_000).toFixed(1)} MB`);
     }
   });
 
