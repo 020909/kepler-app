@@ -44,6 +44,13 @@ import { answerMedia } from './media/index.ts';
 import { Ledger } from './ai/ledger.ts';
 import { resolveOperationModel } from './operation/model.ts';
 
+/** The dev-only live fit and sweep push to a Kaggle kernel the developer names; the build carries no account's slug. */
+function liveFitSlug(): string {
+  const slug = process.env['KEPLER_FIT_SLUG']?.trim() ?? '';
+  if (slug === '') throw new Error('set KEPLER_FIT_SLUG to your own Kaggle kernel, owner/name, for the live fit');
+  return slug;
+}
+
 /**
  * The scheme has to be declared before the application is ready, or the page's first request for
  * it is refused and a video stays an opaque origin for the rest of the session.
@@ -1202,7 +1209,7 @@ app.whenReady().then(() => {
               takes: process.env['KEPLER_FIT_TAKES'] ?? join(app.getPath('userData'), 'fits'),
               episodes: Number(process.env['KEPLER_FIT_EPISODES'] ?? '6'),
               epochs: Number(process.env['KEPLER_FIT_EPOCHS'] ?? '20'),
-              slug: process.env['KEPLER_FIT_SLUG'] ?? 'alymaknojiya/kepler-fit-live',
+              slug: liveFitSlug(),
               gpu: process.env['KEPLER_FIT_GPU'] !== '0',
             },
             knobs: [{ name: 'epochs', values: (process.env['KEPLER_SWEEP_EPOCHS'] ?? '20,40').split(',').map(Number) }],
@@ -1242,7 +1249,7 @@ app.whenReady().then(() => {
         }
         const run = await runFitLive({
           view,
-          slug: process.env['KEPLER_FIT_SLUG'] ?? 'alymaknojiya/kepler-fit-live',
+          slug: liveFitSlug(),
           takes: process.env['KEPLER_FIT_TAKES'] ?? join(app.getPath('userData'), 'fits'),
           episodes: Number(process.env['KEPLER_FIT_EPISODES'] ?? '10'),
           epochs: Number(process.env['KEPLER_FIT_EPOCHS'] ?? '40'),

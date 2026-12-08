@@ -68,8 +68,8 @@ const ENDPOINT = 'https://www.kaggle.com/api/v1';
  * The title a slug becomes, because Kaggle derives the other way round.
  *
  * A push whose `slug` names a kernel that does not exist yet **creates one named after its title**
- * and ignores the slug: asking for `alymaknojiya/kepler-fit-live` with the title `Kepler fit 10
- * episodes` created `alymaknojiya/kepler-fit-10-episodes`, answered `200` with no error, and left the
+ * and ignores the slug: asking for `owner/kepler-fit-live` with the title `Kepler fit 10
+ * episodes` created `owner/kepler-fit-10-episodes`, answered `200` with no error, and left the
  * driver polling a kernel that was never created. Keeping the title a humanisation of the slug is
  * what makes the ref the push returns the one that was asked for.
  */
@@ -391,7 +391,7 @@ export class KaggleDriver implements RemoteDriver {
      */
     const named = receipt !== null && typeof receipt.ref === 'string' ? receipt.ref : '';
     /**
-     * The ref arrives as a path — `/code/alymaknojiya/kepler-fit-live` — not as `owner/name`, and
+     * The ref arrives as a path — `/code/owner/kepler-fit-live` — not as `owner/name`, and
      * splitting that on `/` gave an empty owner and the slug `code`. The status endpoint wants the
      * two halves, so the route prefix is stripped here rather than being carried into every poll.
      */

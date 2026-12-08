@@ -28,7 +28,7 @@ function rig(overrides: Partial<RigRecord> = {}): RigRecord {
     cores: 8,
     memoryGb: 16,
     python: '3.11.9',
-    pythonPath: '/Users/alymaknojiya/.capy/env/bin/python',
+    pythonPath: '/opt/homebrew/bin/python3.11',
     torch: null,
     gpu: null,
     device: emptyDevice(),

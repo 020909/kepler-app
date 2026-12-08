@@ -88,7 +88,7 @@ export async function freeMemoryBytes(): Promise<number> {
 
 /**
  * What actually invalidates the measurement: Kepler itself running, or an ollama runner
- * already resident. Not every Electron helper on the machine — Aly uses other Electron
+ * already resident. Not every Electron helper on the machine — the owner uses other Electron
  * applications all day, and a harness that refuses because Capy is open would never run.
  * Crashpad handlers in particular are idle helpers that matched a naive `Electron` search.
  */

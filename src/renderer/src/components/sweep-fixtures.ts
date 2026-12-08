@@ -25,7 +25,7 @@ export const FIXTURE_SWEEP: SweepDefinition = {
   id: 'sweep-coverage-by-episodes-fixture',
   name: 'coverage by episodes',
   base: {
-    takes: '/Users/alymaknojiya/.capy/work/kepler-datasets/libero',
+    takes: '~/kepler-datasets/libero',
     episodes: 20,
     epochs: 10,
     slug: 'lerobot/act',
@@ -41,7 +41,7 @@ export const FIXTURE_SECOND: SweepDefinition = {
   id: 'sweep-loss-by-epochs-fixture',
   name: 'loss by epochs',
   base: {
-    takes: '/Users/alymaknojiya/.capy/work/kepler-datasets/libero',
+    takes: '~/kepler-datasets/libero',
     episodes: 20,
     epochs: 10,
     slug: 'lerobot/act',
@@ -125,7 +125,7 @@ export const FIXTURE_POLISH_SWEEP: SweepDefinition = {
   id: 'sweep-loss-polish-fixture',
   name: 'loss over episodes and epochs',
   base: {
-    takes: '/Users/alymaknojiya/.capy/work/kepler-datasets/libero',
+    takes: '~/kepler-datasets/libero',
     episodes: 20,
     epochs: 10,
     slug: 'lerobot/act',
@@ -217,7 +217,7 @@ export const FIXTURE_STOPPED_SWEEP: SweepDefinition = {
   id: 'sweep-episodes-stopped-fixture',
   name: 'episodes, stopped by the boundary',
   base: {
-    takes: '/Users/alymaknojiya/.capy/work/kepler-datasets/libero',
+    takes: '~/kepler-datasets/libero',
     episodes: 30,
     epochs: 10,
     slug: 'lerobot/act',

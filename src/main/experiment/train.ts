@@ -116,7 +116,7 @@ export async function trainOnKaggle(request: TrainingRequest, options: { readonl
   /**
    * The kernel is this account's, not a name baked into the build.
    *
-   * `alymaknojiya/kepler-fit-live` is the kernel this was developed against. A stranger's account
+   * `owner/kepler-fit-live` is the kernel this was developed against. A stranger's account
    * does not own it, and a push to it is a write to somebody else's namespace. An empty request
    * means the caller has no preference, so the slug comes from the credential that was just read.
    */
