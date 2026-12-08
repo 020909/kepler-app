@@ -148,7 +148,7 @@ export async function resolvePhysicsInterpreter(options: {
   const chosen = await findBase(BASE_CANDIDATES);
   if (chosen === null) {
     throw new Error(
-      'physics mode needs an interpreter with mujoco, this machine has no environment that has one, and none of the base interpreters tried is in the window this build supports. Install a Python between 3.10 and 3.13 (Homebrew or python.org) and run the build again.',
+      `physics mode needs an interpreter with mujoco, this machine has no environment that has one, and none of the base interpreters tried is in the window this build supports. Install a Python between 3.10 and 3.13 (${process.platform === 'linux' ? 'on Ubuntu: sudo apt install python3 python3-venv' : 'Homebrew or python.org'}) and run the build again.`,
     );
   }
   /**
@@ -266,7 +266,7 @@ export async function findBase(
   );
 }
 
-/** The candidates a Mac plausibly has, in the order a wheel-compatible one is likely to appear. */
+/** The candidates a Mac or a Linux machine plausibly has, in the order a wheel-compatible one is likely to appear. */
 export const BASE_CANDIDATES: readonly string[] = [
   '/usr/local/bin/python3.13',
   '/usr/local/bin/python3.12',
@@ -279,6 +279,11 @@ export const BASE_CANDIDATES: readonly string[] = [
   '/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12',
   '/Library/Frameworks/Python.framework/Versions/3.11/bin/python3.11',
   '/usr/local/bin/python3',
+  /** Linux: a versioned interpreter (Ubuntu's own, or the deadsnakes PPA) before the default one. */
+  '/usr/bin/python3.13',
+  '/usr/bin/python3.12',
+  '/usr/bin/python3.11',
+  '/usr/bin/python3.10',
   '/usr/bin/python3',
 ];
 
@@ -415,7 +420,11 @@ async function buildEnvironmentOnce(options: BuildOptions, report: (progress: En
 
   try {
     report({ kind: 'step', text: `creating a virtual environment in ${location.folder}` });
-    await run(options.base, ['-m', 'venv', staging], (line) => report({ kind: 'line', text: line }));
+    await run(options.base, ['-m', 'venv', staging], (line) => report({ kind: 'line', text: line })).catch((error: unknown) => {
+      // Debian and Ubuntu ship Python without venv; the error names ensurepip and not the fix.
+      if (process.platform === 'linux') throw new Error(`${error instanceof Error ? error.message : String(error)} (on Ubuntu or Debian: sudo apt install python3-venv)`);
+      throw error;
+    });
 
     const staged = path.join(staging, 'bin', 'python');
     /**

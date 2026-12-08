@@ -32,6 +32,9 @@
  * without touching the credential the person on this machine actually saved.
  */
 import { spawn } from 'node:child_process';
+import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
 
 export interface KeychainAnswer {
   readonly code: number;
@@ -49,7 +52,7 @@ export type KeychainRun = (args: readonly string[], input?: string) => Promise<K
  */
 export const KEYCHAIN_TIMEOUT_MS = 10_000;
 
-export const runSecurity: KeychainRun = (args, input) =>
+const spawnSecurity: KeychainRun = (args, input) =>
   new Promise<KeychainAnswer>((resolve, reject) => {
     const child = spawn('security', [...args], {
       stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
@@ -82,6 +85,84 @@ export const runSecurity: KeychainRun = (args, input) =>
  * escaped. A newline would end the command line, so a secret containing one is refused rather than
  * truncated into a different secret that happens to start the same way.
  */
+/**
+ * Off macOS there is no `security`, so the same five commands are answered from one JSON file that
+ * only its owner may read (0600, in a 0700 folder), as provider keys already are off macOS. The file
+ * speaks the `security` dialect this module sends, so every caller works unchanged on Linux.
+ */
+export function fileSecurity(file: string): KeychainRun {
+  type Item = { service: string; account: string; secret: string };
+  const load = (): Item[] => {
+    try {
+      const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+      return Array.isArray(parsed) ? (parsed as Item[]).filter((one) => typeof one?.service === 'string' && typeof one?.account === 'string' && typeof one?.secret === 'string') : [];
+    } catch {
+      return [];
+    }
+  };
+  const save = (items: readonly Item[]): void => {
+    mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    const staging = `${file}.${String(process.pid)}.tmp`;
+    writeFileSync(staging, `${JSON.stringify(items, null, 2)}\n`, { mode: 0o600 });
+    chmodSync(staging, 0o600);
+    renameSync(staging, file);
+  };
+  const flag = (args: readonly string[], name: string): string | null => {
+    const at = args.indexOf(name);
+    return at >= 0 ? (args[at + 1] ?? null) : null;
+  };
+  const words = (line: string): string[] => {
+    const out: string[] = [];
+    const pattern = /"((?:[^"\\]|\\.)*)"|(\S+)/g;
+    for (const match of line.matchAll(pattern)) out.push(match[1] !== undefined ? match[1].replace(/\\(.)/g, '$1') : (match[2] ?? ''));
+    return out;
+  };
+  const answer = (code: number, stdout = '', stderr = ''): KeychainAnswer => ({ code, stdout, stderr });
+  const notFound = answer(44, '', 'security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.\n');
+  const one = (args: readonly string[]): KeychainAnswer => {
+    const [command] = args;
+    const service = flag(args, '-s');
+    const account = flag(args, '-a');
+    const items = load();
+    const matches = (item: Item): boolean => item.service === service && (account === null || item.account === account);
+    if (command === 'find-generic-password') {
+      const item = items.find(matches);
+      if (item === undefined) return notFound;
+      return args.includes('-w') ? answer(0, `${item.secret}\n`) : answer(0, `    "acct"<blob>="${item.account}"\n    "svce"<blob>="${item.service}"\n`);
+    }
+    if (command === 'delete-generic-password') {
+      const at = items.findIndex(matches);
+      if (at < 0) return notFound;
+      items.splice(at, 1);
+      save(items);
+      return answer(0);
+    }
+    if (command === 'add-generic-password') {
+      const secret = flag(args, '-w');
+      if (service === null || account === null || secret === null) return answer(1, '', 'add-generic-password needs -a, -s and -w\n');
+      save([...items.filter((item) => !(item.service === service && item.account === account)), { service, account, secret }]);
+      return answer(0);
+    }
+    return answer(1, '', `${String(command)} is not supported off macOS\n`);
+  };
+  return async (args, input) => {
+    if (args[0] === '-i') {
+      let last = answer(0);
+      for (const line of (input ?? '').split('\n')) {
+        if (line.trim() === '') continue;
+        last = one(words(line));
+        if (last.code !== 0) return last;
+      }
+      return last;
+    }
+    return one(args);
+  };
+}
+
+/** The macOS login keychain through `security`; elsewhere `~/.kepler/keychain.json`, owner-only. */
+export const runSecurity: KeychainRun =
+  process.platform === 'darwin' ? spawnSecurity : fileSecurity(path.join(homedir(), '.kepler', 'keychain.json'));
+
 function quoted(value: string): string {
   if (/[\n\r]/.test(value)) throw new Error('a keychain value cannot contain a line break');
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
