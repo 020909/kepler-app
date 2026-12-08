@@ -1,0 +1,104 @@
+name: Linux build
+
+# The AppImage and the .deb, built on Ubuntu 22.04 (its glibc runs on 22.04 and newer) and then
+# installed and run on 22.04 and 24.04, headless under xvfb, including a physics episode from the
+# system Python. Nothing is published from here: the files are workflow artifacts.
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/linux]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.files.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.14.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Statistics sidecar
+        env:
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=kepler --remap-path-prefix=/home/runner=~
+        run: pnpm stats:build
+
+      - name: Unpacked app
+        run: node scripts/package-linux.mjs
+
+      - name: AppImage and deb
+        run: npx --yes electron-builder@26 --linux AppImage deb --x64 --prepackaged dist/linux-unpacked --config electron-builder.linux.json --publish never
+
+      - name: Hashes
+        id: files
+        run: |
+          cd dist/linux
+          ls -l *.AppImage *.deb
+          sha256sum *.AppImage *.deb | tee SHA256SUMS
+          echo "version=$(node -p "require('../../package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kepler-linux
+          path: |
+            dist/linux/*.AppImage
+            dist/linux/*.deb
+            dist/linux/SHA256SUMS
+          if-no-files-found: error
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: kepler-linux
+          path: artifacts
+
+      - name: Install the deb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb python3-venv ./artifacts/*.deb
+          ls -l /opt/Kepler/kepler /opt/Kepler/chrome-sandbox
+          python3 --version
+
+      - name: Check the installed deb (smoke, first run, physics)
+        run: xvfb-run -a node scripts/linux-check.mjs /opt/Kepler/kepler --physics
+
+      - name: Check the AppImage (smoke, first run)
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          chmod +x artifacts/*.AppImage
+          xvfb-run -a node scripts/linux-check.mjs "$(ls artifacts/*.AppImage)"
+
+      - name: No build-machine username in the bundle
+        run: |
+          if grep -rIl -i maknojiya /opt/Kepler; then echo "found a username in the bundle"; exit 1; fi

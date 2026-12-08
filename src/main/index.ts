@@ -1175,12 +1175,14 @@ app.whenReady().then(() => {
           if (adopt === 'found' || adopt === 'empty') break;
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
+        const terms = (await ask("document.querySelector('[data-terms-gate]')?.getAttribute('data-terms-gate') ?? null")) as string | null;
         const sources = (await ask("[...document.querySelectorAll('[data-source]')].map((row) => row.getAttribute('data-source'))")) as string[] | null;
         const stations = (await ask("[...document.querySelectorAll('[data-station]')].map((row) => row.getAttribute('data-station'))")) as string[] | null;
         const bodies = (await ask("[...document.querySelectorAll('[data-station-body]')].map((row) => row.getAttribute('data-station-body'))")) as string[] | null;
         const adoptMs = Date.now() - started;
         console.log(
           `kepler-first-run: ${JSON.stringify({
+            terms,
             readyMs,
             adoptMs,
             adopt,

@@ -1,0 +1,20 @@
+{
+  "appId": "ai.kyros.kepler",
+  "productName": "Kepler",
+  "executableName": "kepler",
+  "copyright": "Kyros Labs",
+  "directories": { "output": "dist/linux" },
+  "linux": {
+    "target": ["AppImage", "deb"],
+    "category": "Development",
+    "synopsis": "The workbench for physical AI",
+    "description": "Kepler tests robot models, ranks datasets worst first and proves what changed. Simulation only beta.",
+    "vendor": "Kyros Labs",
+    "maintainer": "Kyros Labs <https://kyroslabs.tech/contact>",
+    "icon": "build/icon.png",
+    "artifactName": "Kepler-${version}-${arch}.${ext}"
+  },
+  "deb": {
+    "recommends": ["python3", "python3-venv"]
+  }
+}
