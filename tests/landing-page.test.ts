@@ -38,7 +38,7 @@ describe('the landing page', () => {
     expect(html).not.toMatch(/cdn\./i);
     expect(html).toMatch(/sha-?256/i);
     expect(html).toMatch(/\b[0-9a-f]{64}\b/);
-    expect(html).toContain('release-notes-0.9.0-beta.1.md');
+    expect(html).toContain('CHANGELOG.md');
   });
 
   it('quotes the checksum each shipped dmg actually has', () => {

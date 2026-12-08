@@ -8,6 +8,8 @@ The 0.9.0-beta.1 app with the 7 Dec redesign and the fixes since; same unsigned 
 - Local models first: Ollama and LM Studio on this Mac are listed before the cloud providers, and Home's Ask has a quick model picker.
 - An optional Kyros Labs account: sign in through kyroslabs.tech in your browser. Projects, datasets and model tests work without one.
 - Security: the app window runs with Electron's renderer sandbox on, every permission request is refused except clipboard writes, and embedded webviews are blocked.
+- First launch asks you to accept the Terms and Privacy Policy (version 2026-12-08), stored on this Mac; it asks again when they change.
+- Send feedback and Report a bug, in the Help menu, Settings > About and the command palette. Both open your browser; Kepler has no telemetry.
 
 ## 0.9.0-beta.1 — private beta (5 Dec 2026)
 
