@@ -60,7 +60,7 @@ const version = process.env['KEPLER_VERSION'] ?? manifest.version ?? '0.0.0';
 const commit = await run('git', ['rev-parse', '--short=9', 'HEAD'], { cwd: root }).then((r) => r.stdout.trim()).catch(() => 'unknown');
 const dirty = await run('git', ['status', '--porcelain'], { cwd: root }).then((r) => r.stdout.trim() !== '').catch(() => false);
 const builtAt = new Date().toISOString();
-await writeFile(path.join(resources, 'package.json'), `${JSON.stringify({ name: 'kepler', version, main: 'out/main/index.js' }, null, 2)}\n`);
+await writeFile(path.join(resources, 'package.json'), `${JSON.stringify({ name: 'kepler', productName: 'Kepler', version, main: 'out/main/index.js' }, null, 2)}\n`);
 await writeFile(path.join(resources, 'build-info.json'), `${JSON.stringify({ version, commit, builtAt, dirty }, null, 2)}\n`);
 
 console.log(`package-linux: ${path.relative(root, out)} · version ${version} · commit ${commit}${dirty ? ' (uncommitted changes)' : ''} · built ${builtAt}`);

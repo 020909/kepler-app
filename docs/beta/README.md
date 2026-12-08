@@ -27,7 +27,7 @@ pnpm stats:build
 pnpm dev
 ```
 
-The first `pnpm dev` downloads Electron (about 100 MB). Linux and Windows are not supported in this beta.
+The first `pnpm dev` downloads Electron (about 100 MB). Linux (x64, Ubuntu 22.04 and newer) ships as an AppImage and a .deb built by `.github/workflows/linux.yml`; Windows is not supported in this beta.
 </details>
 
 ## Four things to try

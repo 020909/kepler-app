@@ -110,6 +110,11 @@ jobs:
           chmod +x artifacts/*.AppImage
           xvfb-run -a node scripts/linux-check.mjs "$(ls artifacts/*.AppImage)"
 
+      - name: Where an install keeps its files
+        run: |
+          xvfb-run -a timeout 30 /opt/Kepler/kepler --version || true
+          ls -d ~/.config/*/ ~/.kepler 2>/dev/null || true
+
       - name: No build-machine username in the bundle
         run: |
           if grep -rIl -i maknojiya /opt/Kepler; then echo "found a username in the bundle"; exit 1; fi
