@@ -328,6 +328,7 @@ const OV_BASE = {
   'ask-ollama-away': { station: 'loop', clicks: ['wait:1800', '[data-loop-intent-option="ask"]'], typeInto: ['#loop-sentence', 'Write twelve numbered tips for collecting clean robot demonstrations.', 'submit'], afterSubmit: 2500, waitFor: '[data-model-setup-use]', then: ['[data-model-setup-use]', 'wait:2500', '[data-station="data"]', 'wait:1500'], settle: 600 },
   'ask-ollama-3s': { station: 'loop', clicks: ['wait:1800', '[data-loop-intent-option="ask"]'], typeInto: ['#loop-sentence', 'Write twelve numbered tips for collecting clean robot demonstrations.', 'submit'], afterSubmit: 2500, waitFor: '[data-model-setup-use]', then: ['[data-model-setup-use]', 'wait:700'], settle: 300 },
   'ask-ollama-done': { station: 'loop', clicks: ['wait:1800', '[data-loop-intent-option="ask"]'], typeInto: ['#loop-sentence', 'In one sentence, what is a robot policy?', 'submit'], afterSubmit: 2500, waitFor: '[data-model-setup-use]', then: ['[data-model-setup-use]', 'wait:25000'], settle: 800 },
+  terms: { terms: true, adopt: true, heading: '#terms-title', settle: 1500 },
   'first-launch': { adopt: true, rows: '[data-signin-browser], [data-signin-email], [data-signin-local]', heading: '.adopt-welcome-title', settle: 4000 },
   'first-launch-stack': { adopt: true, clicks: ['wait:3000', '[data-signin-local]', 'wait:2500'], rows: '[data-adopt] li', heading: '.adopt-title', settle: 2500 },
   train: { station: 'train', settle: 1800 },
@@ -1285,6 +1286,7 @@ async function capture(name) {
     /** A scene that names files the window reads passes them here, resolved from this checkout. */
     for (const [key, value] of Object.entries(scene.params ?? {})) params.push(`${key}=${value}`);
     if (scene.adopt !== true) params.push('adopt=none');
+    if (scene.terms !== true) params.push('terms=none');
     const hash = params.join('&');
     await window.loadFile(indexFile, hash === '' ? {} : { hash });
     /** Launch: a scene can preset the window's own storage (such as the stack answer) and reload into it. */

@@ -36,6 +36,8 @@ import { useDemoChannel } from './state/beats';
 import { useKeymap } from './state/keys';
 import { useAdoption } from './state/adoption';
 import { FirstLaunch } from './stations/adopt/FirstLaunch';
+import { TermsGate, useTermsAccepted } from './components/TermsGate';
+import { BUG_REPORT_URL, FEEDBACK_URL } from '../../shared/feedback-links';
 import { Onboarding, type ReadinessRow, type StackChoice } from './components/Onboarding';
 import { CredentialsPanel } from './components/CredentialsPanel';
 import { ConsentPanel } from './components/ConsentPanel';
@@ -291,6 +293,7 @@ export function App(): JSX.Element {
       .catch(() => undefined);
   }, []);
   const adoption = useAdoption();
+  const [termsOk, acceptTerms] = useTermsAccepted();
   const adopting = adoption.phase === 'reading' || adoption.phase === 'found' || adoption.phase === 'empty';
   /**
    * The inspector is context for a dataset or an episode. With neither, it is 320 pixels of the
@@ -384,6 +387,8 @@ export function App(): JSX.Element {
       { id: 'open-folder', label: 'Open folder', detail: '⌘O', run: () => void openFolderFlow() },
       { id: 'settings', label: 'Open settings', detail: 'Settings', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings')) },
       { id: 'wizard', label: 'Run setup again', detail: 'Wizard', run: () => { setReadinessTick((tick) => tick + 1); setWizardOpen(true); } },
+      { id: 'send-feedback', label: 'Send feedback', detail: 'Opens kyroslabs.tech in your browser', run: () => { window.open(FEEDBACK_URL, '_blank', 'noreferrer'); } },
+      { id: 'report-bug', label: 'Report a bug', detail: 'Opens a GitHub issue in your browser', run: () => { window.open(BUG_REPORT_URL, '_blank', 'noreferrer'); } },
       { id: 'report', label: 'Report a problem…', detail: 'Saves a report to attach to an email', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-about' } })) },
       { id: 'shortcuts', label: 'Keyboard shortcuts', detail: '?', run: () => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-shortcuts' } })) },
       { id: 'sidebar', label: 'Show or hide the sidebar', detail: '⌘B', run: () => toggleSidebar() },
@@ -658,7 +663,8 @@ export function App(): JSX.Element {
       {/* The one setting this product has: the Kaggle credential a submitted fit runs on. */}
       {credentials ? <CredentialsPanel section={settingsSection} onClose={() => { setCredentials(false); setSettingsSection(null); }} /> : null}
       <AccountSheet />
-      {adopting ? null : <SpotlightTour />}
+      {adopting || !termsOk ? null : <SpotlightTour />}
+      {termsOk ? null : <TermsGate onAccept={acceptTerms} />}
       {/* And the registry: the policies this profile admitted, and the way in for another bundle. */}
       <RegistryDrawer />
       {/* And the ladder: a versioned task suite, the claims over it, and the gate a tag has to pass. */}

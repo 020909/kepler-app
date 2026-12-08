@@ -20,6 +20,7 @@ import path from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { acceptTerms } from '../src/shared/terms';
 import { App } from '../src/renderer/src/App.tsx';
 import { GalleryStation } from '../src/renderer/src/stations/gallery/GalleryStation.tsx';
 import { LOGO_SIZES } from '../src/renderer/src/stations/gallery/gallery-logo.tsx';
@@ -110,6 +111,8 @@ describe('the mark', () => {
 
 describe('the placements', () => {
   it('draws the mark in the rail at 20 and over Home\'s empty state at 112 (Antigravity\'s faded mark), and nowhere else', async () => {
+    // The shell after first launch: the Terms are accepted, so their screen (which carries its own mark) is gone.
+    acceptTerms(globalThis.localStorage);
     await act(async () => {
       tree.render(<App />);
     });

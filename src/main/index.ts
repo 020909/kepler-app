@@ -43,6 +43,7 @@ import { MEDIA_SCHEME } from '../shared/media.ts';
 import { answerMedia } from './media/index.ts';
 import { Ledger } from './ai/ledger.ts';
 import { resolveOperationModel } from './operation/model.ts';
+import { BUG_REPORT_URL, FEEDBACK_URL } from '../shared/feedback-links.ts';
 
 /** The dev-only live fit and sweep push to a Kaggle kernel the developer names; the build carries no account's slug. */
 function liveFitSlug(): string {
@@ -324,7 +325,15 @@ function installMenu(): void {
           : [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'togglefullscreen' }],
       },
       { label: 'Window', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'front' }] },
-      { role: 'help', submenu: [{ label: 'Send Feedback…', click: openFeedback }] },
+      {
+        role: 'help',
+        submenu: [
+          { label: 'Send Feedback…', click: () => void shell.openExternal(FEEDBACK_URL) },
+          { label: 'Report a Bug…', click: () => void shell.openExternal(BUG_REPORT_URL) },
+          { type: 'separator' },
+          { label: 'Save a Problem Report…', click: openFeedback },
+        ],
+      },
     ]),
   );
 }

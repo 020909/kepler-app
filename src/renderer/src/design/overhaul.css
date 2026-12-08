@@ -2943,3 +2943,36 @@ body {
 [data-theme='light'] .model-pick.dropdown-glass {
   background: var(--canvas);
 }
+
+/* ===== Terms (8 Dec 2026) ================================================== */
+
+.terms-gate {
+  z-index: 60;
+}
+
+.terms-gate .adopt-welcome-sub a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 20px;
+  color: var(--ink);
+  font-size: var(--type-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.terms-check input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.terms-continue {
+  width: 100%;
+}

@@ -21,6 +21,7 @@ import { SettingsRow, SettingsSection } from './ui/settings-layout';
 import './credentials.css';
 import { ProfileSection } from './ProfileSettings';
 import { ComputeSection } from './ComputeSettings';
+import { BUG_REPORT_URL, FEEDBACK_URL } from '../../../shared/feedback-links';
 
 /**
  * The person's own Kaggle credential.
@@ -532,6 +533,24 @@ export function CredentialsPanel({ onClose, section }: { readonly onClose: () =>
       case 'settings-about':
         return (
             <SettingsSection id="settings-about" title="About">
+              <SettingsRow
+                title="Send feedback"
+                description="Opens the Kyros Labs contact form in your browser. Kepler sends nothing itself."
+                control={
+                  <Button variant="outline" size="sm" type="button" data-feedback-send onClick={() => { window.open(FEEDBACK_URL, '_blank', 'noreferrer'); }}>
+                    Send feedback
+                  </Button>
+                }
+              />
+              <SettingsRow
+                title="Report a bug"
+                description="Opens a new issue on GitHub. Attach the problem report below if it helps."
+                control={
+                  <Button variant="outline" size="sm" type="button" data-feedback-bug onClick={() => { window.open(BUG_REPORT_URL, '_blank', 'noreferrer'); }}>
+                    Report a bug
+                  </Button>
+                }
+              />
               <SettingsRow title="Report a problem">
                 <ReportProblem write={bridge?.exportDiagnostics === undefined ? undefined : (request) => bridge.exportDiagnostics(request)} />
               </SettingsRow>
