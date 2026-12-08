@@ -242,14 +242,20 @@ async function main() {
   if (arch !== process.arch) {
     // The stats sidecar for that arch (rustup target add aarch64-apple-darwin / x86_64-apple-darwin once).
     const triple = arch === 'arm64' ? 'aarch64-apple-darwin' : 'x86_64-apple-darwin';
-    await run('cargo', ['build', '--release', '--target', triple, '--manifest-path', path.join(root, 'sidecar/Cargo.toml')]);
+    // Panic messages embed source paths; remap them so the binary names no home folder or checkout.
+    const home = process.env['HOME'] ?? '';
+    const remap = [home === '' ? null : `--remap-path-prefix=${home}=~`, `--remap-path-prefix=${root}=kepler`].filter(Boolean).join(' ');
+    await run('cargo', ['build', '--release', '--target', triple, '--manifest-path', path.join(root, 'sidecar/Cargo.toml')], {
+      env: { ...process.env, RUSTFLAGS: `${process.env['RUSTFLAGS'] ?? ''} ${remap}`.trim() },
+    });
     await cp(path.join(root, 'sidecar/target', triple, 'release/kepler-stats'), path.join(resources, 'out/sidecar/kepler-stats'));
   }
   /**
    * The runner travels with the application. A dmg without `sim/` opens a window and can start
    * nothing, and the person holding it has no way to know why.
    */
-  await cp(path.join(root, 'sim'), path.join(resources, 'sim'), { recursive: true });
+  // Compiled bytecode is left behind: it records the path of the machine that compiled it.
+  await cp(path.join(root, 'sim'), path.join(resources, 'sim'), { recursive: true, filter: (source) => path.basename(source) !== '__pycache__' });
   /** K31 (DX-D3): the real model-test results Evaluate shows before a person has run one. */
   await cp(path.join(root, 'examples'), path.join(resources, 'examples'), { recursive: true });
   /**
