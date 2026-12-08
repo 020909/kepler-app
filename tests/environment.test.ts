@@ -21,7 +21,7 @@ import {
   usableEnvironment,
   type CommandRunner,
 } from '../src/main/env/index.ts';
-import { ENV_FOLDER, ENV_MARKER, type EnvProgress } from '../src/shared/environment.ts';
+import { ENV_FOLDER, ENV_MARKER, pythonMinFor, type EnvProgress } from '../src/shared/environment.ts';
 
 let workspace: string;
 let base: string;
@@ -246,7 +246,11 @@ describe('choosing an interpreter by asking', () => {
   });
 
   it('accepts the window gym-pusht has wheels for and nothing outside it', () => {
-    expect(inWindow([3, 10])).toBe(true);
+    expect(inWindow([3, 10], [3, 10])).toBe(true);
+    expect(inWindow([3, 10], pythonMinFor('linux-x64'))).toBe(false);
+    expect(inWindow([3, 11], pythonMinFor('linux-x64'))).toBe(true);
+    expect(inWindow([3, 10], pythonMinFor('darwin-x64'))).toBe(true);
+    expect(inWindow([3, 10], pythonMinFor('darwin-arm64'))).toBe(false);
     expect(inWindow([3, 13])).toBe(true);
     expect(inWindow([3, 9])).toBe(false);
     expect(inWindow([3, 14])).toBe(false);

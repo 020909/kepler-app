@@ -80,6 +80,15 @@ export function backendPins(platform: string): readonly PackagePin[] {
 export const PYTHON_MIN: readonly [number, number] = [3, 10];
 export const PYTHON_BELOW: readonly [number, number] = [3, 14];
 
+/**
+ * MuJoCo 4.0.1 (Linux and Apple Silicon) publishes wheels for Python 3.11 and newer only
+ * (`Requires-Python: >=3.11`), so those platforms start the window at 3.11; Ubuntu 22.04's own
+ * 3.10 is refused by name there. The Intel Mac's 3.4.0 pin still installs on 3.10.
+ */
+export function pythonMinFor(platform: string): readonly [number, number] {
+  return platform === 'darwin-x64' ? PYTHON_MIN : [3, 11];
+}
+
 /** Where the built environment lives, under the application's own data directory. */
 export const ENV_FOLDER = 'sim-venv';
 

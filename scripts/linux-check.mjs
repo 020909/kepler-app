@@ -76,7 +76,8 @@ if (physics) {
   const result = await launch(() => ({ KEPLER_ENVIRONMENT: '1', KEPLER_ROLLOUT_EPISODES: '1' }), 1_500_000);
   const report = line(result.stdout, 'kepler-environment: ');
   if (report === null) {
-    failures.push(`physics: no report (${result.failed ?? 'exited'}); stdout tail: ${result.stdout.split('\n').slice(-8).join(' | ')}; stderr tail: ${result.stderr.split('\n').slice(-8).join(' | ')}`);
+    const said = `${result.stdout}\n${result.stderr}`.split('\n').filter((l) => /kepler-environment|interpreter|python/i.test(l)).slice(-6).join(' | ');
+    failures.push(`physics: no report (${result.failed ?? 'exited'}); ${said}`);
   } else {
     console.log(`linux-check: physics · ${JSON.stringify({ base: report.base, baseVersion: report.baseVersion, built: report.builtFromNothing, state: report.state, exitCode: report.exitCode, takes: report.takes, buildMs: report.buildMs, runMs: report.runMs })}`);
     if (report.exitCode !== 0 || report.takes < 1) failures.push(`physics: state ${String(report.state)}, exit ${String(report.exitCode)}, ${String(report.takes)} takes; steps: ${(report.stepTexts ?? []).slice(-5).join(' | ')}`);

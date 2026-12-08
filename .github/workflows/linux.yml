@@ -95,6 +95,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb python3-venv ./artifacts/*.deb
+          # MuJoCo 4.0.1 needs Python 3.11+; Ubuntu 22.04's default is 3.10, and 3.11 is in its archive.
+          if [ "${{ matrix.os }}" = "ubuntu-22.04" ]; then sudo apt-get install -y python3.11 python3.11-venv; fi
           ls -l /opt/Kepler/kepler /opt/Kepler/chrome-sandbox
           python3 --version
 

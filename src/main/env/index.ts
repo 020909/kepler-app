@@ -24,7 +24,7 @@ import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   PYTHON_BELOW,
-  PYTHON_MIN,
+  pythonMinFor,
   ENV_FOLDER,
   ENV_MARKER,
   SIM_PACKAGES,
@@ -148,7 +148,7 @@ export async function resolvePhysicsInterpreter(options: {
   const chosen = await findBase(BASE_CANDIDATES);
   if (chosen === null) {
     throw new Error(
-      `physics mode needs an interpreter with mujoco, this machine has no environment that has one, and none of the base interpreters tried is in the window this build supports. Install a Python between 3.10 and 3.13 (${process.platform === 'linux' ? 'on Ubuntu: sudo apt install python3 python3-venv' : 'Homebrew or python.org'}) and run the build again.`,
+      `physics mode needs an interpreter with mujoco, this machine has no environment that has one, and none of the base interpreters tried is in the window this build supports. Install a Python between ${pythonMinFor(`${process.platform}-${process.arch}`).join('.')} and 3.13 (${process.platform === 'linux' ? 'on Ubuntu 22.04: sudo apt install python3.11 python3.11-venv' : 'Homebrew or python.org'}) and run the build again.`,
     );
   }
   /**
@@ -221,8 +221,9 @@ export async function interpreterVersion(base: string, run: CommandRunner = spaw
   return [parts[0]!, parts[1]!];
 }
 
-export const inWindow = (version: [number, number]): boolean =>
-  (version[0] > PYTHON_MIN[0] || (version[0] === PYTHON_MIN[0] && version[1] >= PYTHON_MIN[1])) &&
+const THIS_PLATFORM = `${process.platform}-${process.arch}`;
+export const inWindow = (version: [number, number], min: readonly [number, number] = pythonMinFor(THIS_PLATFORM)): boolean =>
+  (version[0] > min[0] || (version[0] === min[0] && version[1] >= min[1])) &&
   (version[0] < PYTHON_BELOW[0] || (version[0] === PYTHON_BELOW[0] && version[1] < PYTHON_BELOW[1]));
 
 export interface BaseChoice {
@@ -260,7 +261,7 @@ export async function findBase(
     if (inWindow(version)) return { base: candidate, version: label, tried };
   }
   throw new Error(
-    `no interpreter between ${PYTHON_MIN[0]}.${PYTHON_MIN[1]} and ${PYTHON_BELOW[0]}.${PYTHON_BELOW[1] - 1} on this machine: ${tried
+    `no interpreter between ${pythonMinFor(THIS_PLATFORM).join('.')} and ${PYTHON_BELOW[0]}.${PYTHON_BELOW[1] - 1} on this machine: ${tried
       .map((entry) => `${entry.command} ${entry.version === null ? 'is not there or would not answer' : `is ${entry.version}`}`)
       .join(', ')}`,
   );
