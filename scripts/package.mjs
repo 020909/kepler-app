@@ -117,7 +117,13 @@ async function copyRuntimeClosure(from, to) {
   }
   await mkdir(path.join(to, '.pnpm'), { recursive: true });
   for (const entry of entries) {
-    await cp(path.join(store, entry), path.join(to, '.pnpm', entry), { recursive: true, verbatimSymlinks: true });
+    // `.bin` holds pnpm's command shims, which the app never runs and which record the absolute
+    // path of whatever machine ran `pnpm install`, home folder included. They stay out of the bundle.
+    await cp(path.join(store, entry), path.join(to, '.pnpm', entry), {
+      recursive: true,
+      verbatimSymlinks: true,
+      filter: (source) => path.basename(source) !== '.bin',
+    });
   }
   for (const name of RUNTIME) {
     const link = path.join(from, name);
