@@ -16,7 +16,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
-const binary = process.argv[2];
+const binary = process.argv[2] === undefined ? undefined : path.resolve(process.argv[2]);
 if (binary === undefined) throw new Error('usage: linux-check.mjs <kepler binary> [--physics]');
 const physics = process.argv.includes('--physics');
 const failures = [];
