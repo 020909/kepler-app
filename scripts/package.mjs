@@ -239,8 +239,9 @@ async function main() {
   await rm(resources, { recursive: true, force: true });
   await mkdir(resources, { recursive: true });
   await cp(path.join(root, 'out'), path.join(resources, 'out'), { recursive: true });
-  if (arch !== process.arch) {
-    // The stats sidecar for that arch (rustup target add aarch64-apple-darwin / x86_64-apple-darwin once).
+  {
+    // The stats sidecar for that arch, built here for this Mac's arch too, so both get the path remap
+    // below (rustup target add aarch64-apple-darwin / x86_64-apple-darwin once).
     const triple = arch === 'arm64' ? 'aarch64-apple-darwin' : 'x86_64-apple-darwin';
     // Panic messages embed source paths; remap them so the binary names no home folder or checkout.
     const home = process.env['HOME'] ?? '';
