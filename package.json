@@ -5,6 +5,7 @@
   "description": "Kepler, the IDE for physical AI",
   "license": "UNLICENSED",
   "author": "Kyros Labs",
+  "homepage": "https://kyroslabs.tech",
   "main": "./out/main/index.js",
   "packageManager": "pnpm@12.14.0",
   "engines": {
