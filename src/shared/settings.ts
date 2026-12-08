@@ -37,7 +37,7 @@ export const SETTINGS_GROUPS: readonly SettingGroup[] = [
   { id: 'robots', title: 'Robots and deployment', rows: [row('robots.envelope', 'Safety envelope', 'project', 'path', '', 'the envelope checked before arming'), row('robots.target', 'Target', 'project', 'enum', 'mock', 'the mock target is the only one this beta moves'), row('robots.watchdogMs', 'Watchdog', 'project', 'number', 50, 'heartbeat age that stops motion')] },
   { id: 'privacy', title: 'Privacy and permissions', rows: [row('privacy.redact', 'Redact before the model', 'project', 'boolean', true, 'strip keys and paths from model context'), row('privacy.cloud', 'Allow cloud calls', 'project', 'boolean', false, 'off by default; on lets the agent use a hosted model with your own key (OpenRouter, Gemini, Anthropic, OpenAI, NVIDIA NIM)'), row('privacy.telemetry', 'Telemetry', 'user', 'boolean', false, 'this build sends nothing anywhere')] },
   { id: 'updates', title: 'Updates and diagnostics', rows: [row('updates.channel', 'Channel', 'user', 'enum', 'manual', 'stable only for a signed build'), row('updates.export', 'Export diagnostics', 'user', 'boolean', false, 'write a redacted bundle')] },
-  { id: 'about', title: 'About', rows: [row('about.version', 'Version', 'user', 'text', '0.9.0-beta.1', 'the running build'), row('about.commit', 'Commit', 'user', 'text', '', 'the source revision')] },
+  { id: 'about', title: 'About', rows: [row('about.version', 'Version', 'user', 'text', '0.9.0-beta.2', 'the running build'), row('about.commit', 'Commit', 'user', 'text', '', 'the source revision')] },
 ];
 
 /** The problems that make the sheet unusable: a duplicate key or a row with no scope. */
