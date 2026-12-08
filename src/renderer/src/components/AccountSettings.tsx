@@ -6,13 +6,20 @@ import { Avatar } from './AccountChip';
 import { BrandIcon } from './BrandIcon';
 import { KeplerMark } from './KeplerMark';
 import { Button } from './ui/button';
+
 import { SettingsRow, SettingsSection } from './ui/settings-layout';
 
-type Step = { readonly kind: 'choose' } | { readonly kind: 'code'; readonly email: string } | { readonly kind: 'browser'; readonly provider: 'github' | 'google' };
+const RESEND_AFTER_MS = 60_000;
+
+type Step =
+  | { readonly kind: 'choose' }
+  | { readonly kind: 'code'; readonly email: string }
+  | { readonly kind: 'browser'; readonly provider: 'github' | 'google' | 'site' };
 
 /**
- * Signing in to Kepler with a Kyros Labs account: email (a link or a code), GitHub or Google, or no
- * account at all. Used by first launch and by the sheet the sidebar opens.
+ * Signing in to Kepler with a Kyros Labs account. The default is the browser, as Cursor and Linear
+ * do it: kyroslabs.tech/signin signs the person in and hands the session back. Email, GitHub and
+ * Google inside the app stay as the fallback. Used by first launch and by the sheet the sidebar opens.
  */
 export function SignInPanel({ onDone, compact = false }: { readonly onDone?: () => void; readonly compact?: boolean }): JSX.Element {
   const bridge = typeof window === 'undefined' ? undefined : window.kepler;
@@ -24,6 +31,9 @@ export function SignInPanel({ onDone, compact = false }: { readonly onDone?: () 
   const [code, setCode] = useState('');
   const [line, setLine] = useState<{ readonly ok: boolean; readonly text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [inApp, setInApp] = useState(false);
+  const [sentAt, setSentAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const codeRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -49,6 +59,14 @@ export function SignInPanel({ onDone, compact = false }: { readonly onDone?: () 
     if (step.kind === 'code') codeRef.current?.focus();
   }, [step.kind]);
 
+  /** A new code may be asked for once a minute, the server's own limit per address. */
+  const resendIn = Math.max(0, Math.ceil((sentAt + RESEND_AFTER_MS - now) / 1000));
+  useEffect(() => {
+    if (step.kind !== 'code' || resendIn === 0) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [step.kind, resendIn]);
+
   const send = (): void => {
     if (typeof bridge?.accountEmail !== 'function') return;
     setBusy(true);
@@ -57,7 +75,12 @@ export function SignInPanel({ onDone, compact = false }: { readonly onDone?: () 
       .accountEmail({ email })
       .then((answer) => {
         setLine({ ok: answer.ok, text: answer.line });
-        if (answer.ok) setStep({ kind: 'code', email: email.trim() });
+        if (answer.ok) {
+          setStep({ kind: 'code', email: email.trim() });
+          setCode('');
+          setSentAt(Date.now());
+          setNow(Date.now());
+        }
       })
       .finally(() => setBusy(false));
   };
@@ -91,6 +114,19 @@ export function SignInPanel({ onDone, compact = false }: { readonly onDone?: () 
       .finally(() => setBusy(false));
   };
 
+  const viaBrowser = (): void => {
+    if (typeof bridge?.accountBrowser !== 'function') return;
+    setBusy(true);
+    setLine(null);
+    void bridge
+      .accountBrowser()
+      .then((answer) => {
+        setLine({ ok: answer.ok, text: answer.line });
+        if (answer.ok) setStep({ kind: 'browser', provider: 'site' });
+      })
+      .finally(() => setBusy(false));
+  };
+
   const local = (): void => {
     void bridge?.accountLocal?.().then((next) => setAccount(next));
     onDone?.();
@@ -100,8 +136,25 @@ export function SignInPanel({ onDone, compact = false }: { readonly onDone?: () 
 
   return (
     <div className="signin" data-signin-step={step.kind} data-signin-compact={compact ? 'yes' : 'no'}>
-      {step.kind === 'choose' ? (
+      {step.kind === 'choose' && !inApp ? (
         <>
+          <Button type="button" className="signin-browser" disabled={busy || offline} onClick={viaBrowser} data-signin-browser>
+            {busy ? 'Opening your browser…' : 'Sign in with your browser'}
+          </Button>
+          {offline ? (
+            <p className="signin-line">You are offline, so only local use is open right now.</p>
+          ) : (
+            <button type="button" className="signin-resend-button signin-alt" onClick={() => setInApp(true)} data-signin-in-app>
+              Use an email code here instead
+            </button>
+          )}
+        </>
+      ) : step.kind === 'choose' ? (
+        <>
+          <button type="button" className="signin-back" onClick={() => { setInApp(false); setLine(null); }}>
+            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+            Back
+          </button>
           <div className="signin-providers">
             {methods?.github === true ? (
               <button type="button" className="signin-provider" data-signin-provider="github" disabled={busy} onClick={() => oauth('github')}>
@@ -156,7 +209,7 @@ export function SignInPanel({ onDone, compact = false }: { readonly onDone?: () 
             <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
             {step.email}
           </button>
-          <p className="signin-line">Open the link in the email on this Mac. Or type the code from it:</p>
+          <p className="signin-line">Type the 6-digit code from the email, or open its link on this Mac.</p>
           <div className="signin-code-row">
             <input
               ref={codeRef}
@@ -164,14 +217,23 @@ export function SignInPanel({ onDone, compact = false }: { readonly onDone?: () 
               inputMode="numeric"
               aria-label="Code from the email"
               placeholder="123456"
-              maxLength={10}
+              maxLength={6}
               value={code}
               onChange={(event) => setCode(event.target.value.replace(/[^\d]/g, ''))}
             />
-            <Button type="submit" size="sm" disabled={busy || code.length < 6} data-signin-verify>
+            <Button type="submit" size="sm" disabled={busy || code.length !== 6} data-signin-verify>
               {busy ? 'Checking…' : 'Sign in'}
             </Button>
           </div>
+          <p className="signin-resend">
+            {resendIn > 0 ? (
+              <span>Send a new code in {resendIn}s</span>
+            ) : (
+              <button type="button" className="signin-resend-button" disabled={busy} onClick={send} data-signin-resend>
+                Send a new code
+              </button>
+            )}
+          </p>
         </form>
       ) : (
         <div className="signin-code">
@@ -181,8 +243,13 @@ export function SignInPanel({ onDone, compact = false }: { readonly onDone?: () 
           </button>
           <p className="signin-line">
             <span className="signin-wait" aria-hidden="true" />
-            Waiting for {step.provider === 'github' ? 'GitHub' : 'Google'} in your browser…
+            {step.provider === 'site' ? 'Finish signing in in your browser…' : `Waiting for ${step.provider === 'github' ? 'GitHub' : 'Google'} in your browser…`}
           </p>
+          {step.provider === 'site' ? (
+            <button type="button" className="signin-resend-button signin-alt" disabled={busy} onClick={viaBrowser} data-signin-reopen>
+              Open the browser again
+            </button>
+          ) : null}
         </div>
       )}
       {line === null || step.kind === 'browser' ? null : (

@@ -16,6 +16,7 @@ export const ACCOUNT_METHODS = 'kepler:account:methods';
 export const ACCOUNT_EMAIL = 'kepler:account:email';
 export const ACCOUNT_VERIFY = 'kepler:account:verify';
 export const ACCOUNT_OAUTH = 'kepler:account:oauth';
+export const ACCOUNT_BROWSER = 'kepler:account:browser';
 export const ACCOUNT_LOCAL = 'kepler:account:local';
 export const ACCOUNT_SIGN_OUT = 'kepler:account:sign-out';
 /** Sent to every window when who is signed in changes. */
@@ -59,6 +60,15 @@ export function registerAccountIpc(ipcMain: IpcMain, profile: string): AccountSe
     openExternal: async (url) => {
       if (isSafeExternalUrl(url)) await shell.openExternal(url);
     },
+    // A local build of the site can be tried with KEPLER_SIGNIN_URL=http://localhost:3000/signin.
+    ...(process.env['KEPLER_SIGNIN_URL'] ? { signinUrl: process.env['KEPLER_SIGNIN_URL'] } : {}),
+    focus: () => {
+      const window = BrowserWindow.getAllWindows().find((candidate) => !candidate.isDestroyed());
+      if (window === undefined) return;
+      if (window.isMinimized()) window.restore();
+      window.show();
+      window.focus();
+    },
     onChange: (state) => {
       for (const window of BrowserWindow.getAllWindows()) {
         if (!window.isDestroyed()) window.webContents.send(ACCOUNT_CHANGED, state);
@@ -77,6 +87,7 @@ export function registerAccountIpc(ipcMain: IpcMain, profile: string): AccountSe
     if (provider !== 'github' && provider !== 'google') return { ok: false, line: 'That sign-in provider is not offered.' };
     return account.oauth(provider as OAuthProvider);
   });
+  ipcMain.handle(ACCOUNT_BROWSER, async () => account.browser());
   ipcMain.handle(ACCOUNT_LOCAL, async () => account.continueLocally());
   ipcMain.handle(ACCOUNT_SIGN_OUT, async () => account.signOut());
   return account;

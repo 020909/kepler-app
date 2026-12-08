@@ -731,6 +731,40 @@
   color: var(--fail);
 }
 
+.signin-resend {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.signin-resend-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.signin-resend-button:hover {
+  text-decoration: underline;
+}
+
+.signin-browser {
+  width: 100%;
+}
+
+.signin-alt {
+  align-self: center;
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+.signin-resend-button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+
 .signin-wait {
   width: 12px;
   height: 12px;
@@ -2534,4 +2568,378 @@ body {
 
 :root:root .adopt-acts {
   flex: none;
+}
+
+/* ===== Code: Change and Review, held to Home's bar (7 Dec, owner review) ======================
+   The two views were bare forms on the window edge: full-bleed, bright 1px boxes, a native select.
+   They are now pages on the title's left edge, quiet hairline cards, Settings' fields and buttons. */
+
+:root:root .code-empty,
+:root:root .station.code > .workbench-empty,
+:root:root .code-workbench > .workbench-empty {
+  display: block;
+  padding: 0 var(--space-16);
+}
+
+:root:root .station.code .workbench-empty {
+  justify-content: flex-start;
+  padding: 0 var(--space-16);
+}
+
+:root:root .code-change {
+  gap: var(--space-24);
+  padding: var(--space-24) var(--space-16) var(--space-32);
+}
+
+:root:root .code-change > .empty-state {
+  padding-top: 0;
+}
+
+:root:root .code-change .compose {
+  gap: var(--space-16);
+  max-width: 960px;
+  padding: 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline-soft);
+}
+
+:root:root .code-change .compose-title {
+  color: var(--ink);
+  font-size: var(--type-section);
+  line-height: 22px;
+  font-weight: var(--weight-500);
+}
+
+:root:root .code-change .compose-fields {
+  gap: var(--space-12) var(--space-16);
+}
+
+:root:root .code-change .compose-field {
+  gap: 6px;
+}
+
+:root:root .code-change .compose-narrow {
+  max-width: none;
+}
+
+:root:root .code-change .compose-label {
+  color: var(--mute);
+  font-size: var(--type-caption);
+  line-height: 16px;
+}
+
+:root:root .code-change :is(.compose-input, .compose-after) {
+  border: 0;
+  border-radius: 8px;
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink);
+  font-size: var(--type-caption);
+  transition: box-shadow var(--motion-hover) var(--ease-hover);
+}
+
+:root:root .code-change .compose-input {
+  height: 32px;
+  padding: 0 10px;
+}
+
+:root:root .code-change .compose-after {
+  min-height: 160px;
+  padding: 10px;
+  line-height: 1.5;
+}
+
+:root:root .code-change :is(.compose-input, .compose-after):focus-visible {
+  outline-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+:root:root .code-change :is(.compose-input, .compose-after)::placeholder {
+  color: var(--mute);
+  opacity: 0.7;
+}
+
+/* The author picker: no native arrow riding the border; one chevron, 10 px in, centred. */
+:root:root .code-change select.compose-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238b8c96' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px 12px;
+  cursor: pointer;
+}
+
+:root:root .code-change .compose-acts {
+  align-items: center;
+  gap: var(--space-8);
+}
+
+:root:root .code-change :is(.compose-load, .compose-go) {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: var(--type-caption);
+  font-weight: var(--weight-500);
+  line-height: 1;
+}
+
+:root:root .code-change .compose-load {
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink);
+}
+
+:root:root .code-change .compose-load:hover {
+  background: var(--control-hover);
+}
+
+:root:root .code-change .compose-line {
+  color: var(--mute);
+  font-size: var(--type-caption);
+}
+
+/* Review: the record sits on the page; empty, it reads like every other empty state. */
+:root:root .code-agent {
+  padding: var(--space-24) var(--space-16) var(--space-16);
+}
+
+:root:root .code-agent .agent-pane {
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline-soft);
+}
+
+:root:root .code-agent .agent-pane[data-agent-pane='empty'] {
+  gap: var(--space-4);
+  max-width: 560px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root:root .agent-pane[data-agent-pane='empty'] .agent-empty-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-section);
+  line-height: 24px;
+  font-weight: var(--weight-500);
+}
+
+:root:root .agent-pane[data-agent-pane='empty'] .agent-standing {
+  align-self: flex-start;
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--mute);
+  font-size: var(--type-body);
+  line-height: 20px;
+  text-align: left;
+}
+
+/* Getting started's close: one 20 px target centred on the 30 px head, 6 px from its right edge,
+   the count just left of it. It was pinned 44 px in and 10 px down, under the count's baseline. */
+:root:root .rail-start[open] .rail-start-head {
+  padding-right: 32px;
+}
+
+:root:root .rail-start-dismiss {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  margin: 0;
+}
+
+/* Closed, the head is the count alone; open, the close sits where the count's right edge was. */
+:root:root .rail-start:not([open]) .rail-start-dismiss {
+  display: none;
+}
+
+:root:root .rail-start[open] .rail-start-dismiss {
+  display: inline-grid;
+  opacity: 1;
+}
+
+/* ===== The composer's model picker and lane switch ===========================================
+   Antigravity's own menu, read live over DevTools (7 Dec 2026, `model-selector-panel`): a 12 px card
+   on the raised surface with a hairline ring and a soft drop, 4 px inside, a 12 px "Model" label, 24 px
+   rows (4 px 8 px, 7 px corners, 12 px text, the tag at 70%), a 14 px check on the model in use, a
+   hairline that meets the card's edges, then one row out. The pill: 28 px, 8 px in, 4 px out, 12 px. */
+
+:root:root .loop-model-pill {
+  gap: 4px;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  font-size: var(--type-micro);
+  color: var(--body);
+}
+
+:root:root .loop-model-pill[data-popup-open] {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+
+.loop-model-pill-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The lane switch carries no caret, so its two sides are even. */
+:root:root .loop-lanes {
+  justify-content: center;
+  padding: 0 10px;
+}
+
+:root:root .model-pick.dropdown-glass {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 256px;
+  max-width: 320px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--elevated);
+  box-shadow:
+    0 0 0 1px var(--hairline-strong),
+    0 4px 6px -1px color-mix(in srgb, var(--void) 5%, transparent),
+    0 2px 4px -2px color-mix(in srgb, var(--void) 5%, transparent),
+    0 14px 32px -6px color-mix(in srgb, var(--void) 42%, transparent);
+}
+
+.model-pick-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 320px;
+  padding-bottom: 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.model-pick-head {
+  padding: 0 8px 4px;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 16px;
+  font-weight: var(--weight-500);
+}
+
+.model-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.model-pick-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  color: var(--body);
+  font-size: var(--type-micro);
+  line-height: 16px;
+  cursor: pointer;
+  outline-color: transparent;
+  user-select: none;
+  transition: background-color var(--motion-hover) var(--ease-hover), color var(--motion-hover) var(--ease-hover);
+}
+
+.model-pick-item[data-on='yes'],
+.model-pick-item[data-highlighted] {
+  color: var(--ink);
+}
+
+.model-pick-item[data-highlighted] {
+  background: var(--control-hover);
+}
+
+.model-pick-label-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.model-pick-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.model-pick-tag {
+  flex: none;
+  opacity: 0.7;
+}
+
+.model-pick-check {
+  flex: none;
+  margin-left: 4px;
+}
+
+.model-pick-note {
+  padding: 4px 8px;
+  color: var(--mute);
+  font-size: var(--type-micro);
+  line-height: 16px;
+}
+
+.model-pick-sep {
+  height: 1px;
+  margin: 0 -4px;
+  background: var(--hairline-soft);
+}
+
+.model-pick-foot {
+  padding-left: 6px;
+}
+
+.model-pick-foot-text {
+  flex: 1;
+}
+
+.model-pick-foot .model-pick-check {
+  opacity: 0.7;
+}
+
+/* With a project open and nothing proposed: a quiet line on the page's left edge, no button. */
+.code-quiet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 560px;
+}
+
+.code-quiet-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--type-section);
+  line-height: 24px;
+  font-weight: var(--weight-500);
+}
+
+.code-quiet-line {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--type-body);
+  line-height: 20px;
+}
+
+[data-theme='light'] .model-pick.dropdown-glass {
+  background: var(--canvas);
 }

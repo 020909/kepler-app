@@ -20,6 +20,13 @@ export const ACCOUNT_CALLBACK_PORT = 54917;
 export const ACCOUNT_CALLBACK_PATH = '/auth/callback';
 export const ACCOUNT_CALLBACK_URL = `http://127.0.0.1:${String(ACCOUNT_CALLBACK_PORT)}${ACCOUNT_CALLBACK_PATH}`;
 
+/**
+ * Where "Sign in" sends the browser: the Kyros Labs site signs the person in (email code, GitHub or
+ * Google) and hands the session back to the loopback page at ACCOUNT_HANDOFF_PATH.
+ */
+export const ACCOUNT_SIGNIN_URL = 'https://kyroslabs.tech/signin';
+export const ACCOUNT_HANDOFF_PATH = '/auth/handoff';
+
 export type OAuthProvider = 'github' | 'google';
 
 export interface AccountUser {

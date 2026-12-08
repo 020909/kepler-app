@@ -1,5 +1,6 @@
+import { ModelQuickPicker } from '@renderer/components/ModelQuickPicker';
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { Bot, Check, ChevronDown, ChevronUp, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge, Radio, ScanSearch, Server, FileInput, LineChart, type LucideIcon } from 'lucide-react';
+import { Bot, Check, ChevronDown, Copy, Database, Plus, MessageCircleQuestion, Search, FolderOpen, Hand, Package, RotateCw, X, Gauge, Radio, ScanSearch, Server, FileInput, LineChart, type LucideIcon } from 'lucide-react';
 import { examplesFor } from '../../../../shared/stack-examples.ts';
 import { StandInBadge } from '../../components/StandInBadge';
 import { homeCards, type HomeCard } from '@renderer/design/stacks';
@@ -569,16 +570,7 @@ export function LoopStation(): JSX.Element {
             </div>
             {intent === 'ask' ? (
               <>
-                <button
-                  type="button"
-                  className="loop-model-pill"
-                  data-loop-model
-                  title="Choose the agent's model in Settings › Models"
-                  onClick={() => window.dispatchEvent(new CustomEvent('kepler:open-settings', { detail: { section: 'settings-model' } }))}
-                >
-                  <span>{askModel ?? 'No model'}</span>
-                  <ChevronUp size={12} strokeWidth={1.75} aria-hidden="true" />
-                </button>
+                <ModelQuickPicker current={askModel} onChanged={setAskModel} />
                 {/*
                   One question, four jobs: the dataset, the simulation, the measurement and the patch.
                   The coordinator gives each its own remit and shares one budget; a lane that is not

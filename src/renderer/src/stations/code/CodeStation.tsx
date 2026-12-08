@@ -1,7 +1,7 @@
 import { useWorkbench } from '@renderer/state/workbench';
 import { DiffView } from './DiffView';
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import { GitPullRequestDraft } from 'lucide-react';
+import { FolderCode, GitPullRequestDraft } from 'lucide-react';
 import type { ComposedChange } from '../../../../shared/change';
 import type { Bill } from '../../../../shared/bill';
 import { useKeplerStore } from '@renderer/state/store';
@@ -293,7 +293,17 @@ export function CodeStation(): JSX.Element {
       </div>
       </div>
 
-      {view === 'agent' ? (
+      {view !== 'workbench' && projectRoot === null && root === null && outcome === null && change === null ? (
+        // No folder open: Change and Review have nothing to read, so they show the one way in.
+        <div className="code-empty" data-code-view-body={view}>
+          <EmptyState icon={FolderCode}
+            title="Open a project"
+            line={view === 'agent' ? 'Review shows what the agent read, changed and ran in a project.' : 'Change shows what a run would change in a project, priced from its history.'}
+            actionLabel="Open a folder"
+            onAction={() => void openFolderFlow()}
+          />
+        </div>
+      ) : view === 'agent' ? (
         <div className="code-agent" data-code-view-body="agent">
           <AgentPane
             state={agent.state}
@@ -334,16 +344,23 @@ export function CodeStation(): JSX.Element {
               a file it did not touch. */}
           <ChangePanel change={change} refusal={changeRefusal} reference={changeReference} />
           {/* The same change to a model, read as the robot it moves rather than the lines it edits. */}
-          <PhysicalDiffPanel request={physicalRequest} />
+          {physicalRequest === null ? null : <PhysicalDiffPanel request={physicalRequest} />}
           <BillStrip bill={bill} />
 
           {outcome === null && change === null ? (
-            <EmptyState icon={GitPullRequestDraft}
-              title="Nothing proposed yet"
-              line="Repairs appear here when a diagnostic has a value to change."
-              actionLabel="Open a folder"
-              onAction={() => void openFolderFlow()}
-            />
+            projectRoot !== null ? (
+              <div className="code-quiet" data-code-quiet>
+                <p className="code-quiet-title">Nothing proposed yet</p>
+                <p className="code-quiet-line">Repairs appear here when a diagnostic has a value to change.</p>
+              </div>
+            ) : (
+              <EmptyState icon={GitPullRequestDraft}
+                title="Nothing proposed yet"
+                line="Repairs appear here when a diagnostic has a value to change."
+                actionLabel="Open a folder"
+                onAction={() => void openFolderFlow()}
+              />
+            )
           ) : (
             <>
               <p className="code-diagnostic mono">

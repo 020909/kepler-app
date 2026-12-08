@@ -213,10 +213,10 @@ export function ChangeComposer({
 
       <div className="compose-acts">
         <button type="button" className="compose-load mono" data-compose-load onClick={load} data-loading={loading ? 'yes' : 'no'}>
-          {loading ? 'loading…' : 'load the file'}
+          {loading ? 'Loading…' : 'Load the file'}
         </button>
         <button type="button" className="compose-go" data-compose-go onClick={compose} data-composing={composing ? 'yes' : 'no'}>
-          {composing ? 'composing…' : 'compose it'}
+          {composing ? 'Composing…' : 'Compose'}
         </button>
         <span className="compose-line" data-compose-line>
           {draft.file.trim() === ''

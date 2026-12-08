@@ -374,6 +374,8 @@ export interface KeplerBridge {
   accountEmail(request: { readonly email: string }): Promise<AccountAnswer>;
   accountVerify(request: { readonly email: string; readonly code: string }): Promise<AccountAnswer>;
   accountOAuth(provider: OAuthProvider): Promise<AccountAnswer>;
+  /** "Sign in": the Kyros Labs site in the browser, which hands the session back. */
+  accountBrowser(): Promise<AccountAnswer>;
   accountLocal(): Promise<AccountState>;
   accountSignOut(): Promise<AccountState>;
   onAccountChanged(listener: (account: AccountState) => void): () => void;

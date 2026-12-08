@@ -140,4 +140,43 @@ describe('the Kyros Labs account', () => {
     expect(isEmail('ada@lab.org')).toBe(true);
     expect(isEmail('ada@lab')).toBe(false);
   });
+  it('signs in through the browser only with the state it sent, and rotates the token the site held', async () => {
+    const secrets = memorySecrets();
+    const opened: string[] = [];
+    const server = fakeServer((call) =>
+      call.url.pathname === '/auth/v1/token' && call.url.searchParams.get('grant_type') === 'refresh_token'
+        ? { status: 200, body: { ...session, refresh_token: 'refresh-rotated' } }
+        : { status: 404, body: {} },
+    );
+    const account = new AccountService({
+      profile: mkdtempSync(path.join(tmpdir(), 'acct-')),
+      secrets,
+      openExternal: async (url) => {
+        opened.push(url);
+      },
+      fetch: server.fetch,
+      signinUrl: 'https://kyroslabs.tech/signin',
+    });
+    try {
+      const answer = await account.browser();
+      expect(answer.ok).toBe(true);
+      const url = new URL(opened[0]!);
+      expect(url.origin + url.pathname).toBe('https://kyroslabs.tech/signin');
+      expect(url.searchParams.get('port')).toBe('54917');
+      const state = url.searchParams.get('state')!;
+      expect(state.length).toBeGreaterThanOrEqual(32);
+
+      await expect(account.handoff('not-the-state', 'refresh-site')).rejects.toThrow(/not started from this Kepler/);
+      expect(server.calls).toHaveLength(0);
+
+      const signed = await account.handoff(state, 'refresh-site');
+      expect(signed.state).toBe('signed-in');
+      expect(server.calls[0]!.body).toEqual({ refresh_token: 'refresh-site' });
+      expect(secrets.value).toBe('refresh-rotated');
+
+      await expect(account.handoff(state, 'refresh-site')).rejects.toThrow(/not started from this Kepler/);
+    } finally {
+      account.dispose();
+    }
+  });
 });

@@ -64,8 +64,9 @@ export function AgentPane({
   if (state === null) {
     return (
       <section className="agent-pane" data-agent-pane="empty">
+        <p className="agent-empty-title">No agent record yet</p>
         <p className="agent-standing">
-          {refusal ?? 'no agent has run on this folder yet, so there is no record to show'}
+          {refusal ?? 'When the agent works in this folder, what it read, the changes it proposed and the commands it ran show here for you to review.'}
         </p>
       </section>
     );

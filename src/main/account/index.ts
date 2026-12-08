@@ -5,24 +5,31 @@
  * person presses something: nothing here runs at launch except reading whether a session exists.
  *
  * Ways in:
- * - **Email.** The server mails a sign-in link (and a six-digit code when its template carries one).
+ * - **Email.** The server mails a sign-in link (and a 6-digit code when its template carries one).
  *   The link opens the browser, which comes back to a loopback page on this Mac; the code can be
  *   typed instead. Both end in the same session.
  * - **GitHub / Google.** PKCE through the system browser, back to the same loopback page.
+ * - **The browser (the default).** "Sign in" opens kyroslabs.tech/signin with a one-time `state`.
+ *   The site signs the person in by any of the above, then sends the browser to the loopback
+ *   page's handoff path with the state and a refresh token in the URL fragment (never sent to any
+ *   server). The page posts them to this process, which checks the state and at once refreshes the
+ *   token, so the copy the site held stops working.
  *
  * The secret is the refresh token. It lives in the login keychain (`kepler-account`) and nowhere
  * else; the access token stays in this process's memory. Who is signed in (name, email, avatar) is
  * not a secret and is cached in the profile so the sidebar can draw it offline.
  */
-import { createHash, randomBytes } from 'node:crypto';
-import { createServer, type Server } from 'node:http';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   ACCOUNT_CALLBACK_PATH,
   ACCOUNT_CALLBACK_PORT,
   ACCOUNT_CALLBACK_URL,
+  ACCOUNT_HANDOFF_PATH,
   ACCOUNT_SERVER,
+  ACCOUNT_SIGNIN_URL,
   isEmail,
   type AccountAnswer,
   type AccountMethods,
@@ -36,6 +43,8 @@ const TIMEOUT_MS = 12_000;
 /** How long the loopback page waits for a link or a provider to send the browser back. */
 const CALLBACK_WAIT_MS = 15 * 60_000;
 const AVATAR_LIMIT = 256 * 1024;
+const HANDOFF_BODY_LIMIT = 8 * 1024;
+const LOOPBACK_ORIGIN = `http://127.0.0.1:${String(ACCOUNT_CALLBACK_PORT)}`;
 
 export interface SecretStore {
   readonly read: () => Promise<string | null>;
@@ -50,6 +59,10 @@ export interface AccountDeps {
   readonly fetch?: typeof fetch;
   /** Told whenever who is signed in changes, so every window can redraw. */
   readonly onChange?: (account: AccountState) => void;
+  /** Bring Kepler forward after the browser hands a sign-in back. */
+  readonly focus?: () => void;
+  /** The site page "Sign in" opens; a test or a local site build may point elsewhere. */
+  readonly signinUrl?: string;
 }
 
 interface Session {
@@ -109,6 +122,8 @@ export class AccountService {
   private callbackTimer: NodeJS.Timeout | null = null;
   /** The verifier the pending link or provider was started with. */
   private pending: { verifier: string } | null = null;
+  /** The one-time state "Sign in" sent the browser off with. */
+  private handoffState: string | null = null;
   private readonly fetcher: typeof fetch;
 
   constructor(private readonly deps: AccountDeps) {
@@ -264,7 +279,7 @@ export class AccountService {
     }
   }
 
-  /** The six-digit code from the email. */
+  /** The 6-digit code from the email (6 to 10 accepted, in case the server length changes). */
   async verifyCode(email: string, code: string): Promise<AccountAnswer> {
     const token = code.replace(/\s+/g, '');
     if (!/^\d{6,10}$/.test(token)) return { ok: false, line: 'The code is the digits in the email.' };
@@ -277,6 +292,33 @@ export class AccountService {
     } catch (error) {
       return { ok: false, line: error instanceof Error ? error.message : 'Sign-in did not finish.' };
     }
+  }
+
+  /** "Sign in": the Kyros Labs site in the browser, handing the session back to the loopback page. */
+  async browser(): Promise<AccountAnswer> {
+    if (!(await this.listen())) return { ok: false, line: `Port ${String(ACCOUNT_CALLBACK_PORT)} is busy, so the browser has nowhere to come back to.` };
+    const state = base64url(randomBytes(24));
+    this.handoffState = state;
+    const url = new URL(this.deps.signinUrl ?? ACCOUNT_SIGNIN_URL);
+    url.searchParams.set('state', state);
+    url.searchParams.set('port', String(ACCOUNT_CALLBACK_PORT));
+    await this.deps.openExternal(url.toString());
+    return { ok: true, line: 'Finish signing in in your browser.' };
+  }
+
+  /** The browser's handoff: a matching one-time state and a refresh token, made this Mac's own. */
+  async handoff(state: string, refreshToken: string): Promise<AccountState> {
+    const expected = this.handoffState;
+    const same = expected !== null && state.length === expected.length && timingSafeEqual(Buffer.from(state), Buffer.from(expected));
+    if (!same) throw new Error('This sign-in was not started from this Kepler. Click Sign in in Kepler again.');
+    this.handoffState = null;
+    if (refreshToken === '') throw new Error('The browser sent no session. Click Sign in in Kepler again.');
+    // Refreshing rotates the token: the copy the site held is dead from here on.
+    const answer = await this.call('/token', { method: 'POST', query: { grant_type: 'refresh_token' }, body: { refresh_token: refreshToken } });
+    if (answer.status !== 200) throw new Error(complaint(answer.body, answer.status));
+    const account = await this.adopt(answer.body as ServerSession);
+    this.deps.focus?.();
+    return account;
   }
 
   /** GitHub or Google, in the system browser, back to the loopback page. */
@@ -311,6 +353,10 @@ export class AccountService {
     return new Promise((resolve) => {
       const server = createServer((request, response) => {
         const url = new URL(request.url ?? '/', ACCOUNT_CALLBACK_URL);
+        if (url.pathname === ACCOUNT_HANDOFF_PATH) {
+          this.serveHandoff(request, response);
+          return;
+        }
         if (url.pathname !== ACCOUNT_CALLBACK_PATH) {
           response.writeHead(404).end();
           return;
@@ -338,6 +384,48 @@ export class AccountService {
         this.armTimer();
         resolve(true);
       });
+    });
+  }
+
+  /** GET draws the page that reads the fragment; POST (from that page only) finishes the sign-in. */
+  private serveHandoff(request: IncomingMessage, response: ServerResponse): void {
+    const json = (status: number, body: { ok: boolean; line: string }): void => {
+      response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      response.end(JSON.stringify(body));
+    };
+    if (request.method === 'GET') {
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
+      response.end(handoffPage());
+      return;
+    }
+    if (request.method !== 'POST' || request.headers.origin !== LOOPBACK_ORIGIN || !(request.headers['content-type'] ?? '').startsWith('application/json')) {
+      json(403, { ok: false, line: 'Refused.' });
+      return;
+    }
+    let size = 0;
+    const chunks: Buffer[] = [];
+    request.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > HANDOFF_BODY_LIMIT) request.destroy();
+      else chunks.push(chunk);
+    });
+    request.on('end', () => {
+      let state = '';
+      let token = '';
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+        state = typeof body['state'] === 'string' ? body['state'] : '';
+        token = typeof body['refresh_token'] === 'string' ? body['refresh_token'] : '';
+      } catch {
+        json(400, { ok: false, line: 'The browser sent something Kepler could not read.' });
+        return;
+      }
+      void this.handoff(state, token)
+        .then(() => {
+          json(200, { ok: true, line: 'You are signed in to Kepler. You can close this tab.' });
+          this.stopListening();
+        })
+        .catch((error: unknown) => json(400, { ok: false, line: error instanceof Error ? error.message : 'Sign-in did not finish.' }));
     });
   }
 
@@ -392,4 +480,21 @@ function page(ok: boolean, line: string): string {
   html{color-scheme:dark light}body{margin:0;height:100vh;display:grid;place-items:center;font:15px -apple-system,system-ui,sans-serif;background:Canvas;color:CanvasText}
   main{text-align:center;max-width:420px;padding:24px}h1{font-size:20px;font-weight:600;margin:0 0 8px}p{margin:0;opacity:.7}
   </style></head><body><main><h1>${ok ? 'Signed in' : 'Sign-in did not finish'}</h1><p>${safe}</p></main></body></html>`;
+}
+
+/** Reads the fragment the site put in the URL, clears it from history, and hands it to Kepler. */
+function handoffPage(): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Kepler</title><meta name="referrer" content="no-referrer"><style>
+  html{color-scheme:dark light}body{margin:0;height:100vh;display:grid;place-items:center;font:15px -apple-system,system-ui,sans-serif;background:Canvas;color:CanvasText}
+  main{text-align:center;max-width:420px;padding:24px}h1{font-size:20px;font-weight:600;margin:0 0 8px}p{margin:0;opacity:.7}
+  </style></head><body><main><h1 id="t">Signing in…</h1><p id="l">Handing your sign-in to Kepler.</p></main><script>
+  (function(){
+    var h=new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null,'',location.pathname);
+    fetch('${ACCOUNT_HANDOFF_PATH}',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({state:h.get('state')||'',refresh_token:h.get('refresh_token')||''})})
+      .then(function(r){return r.json()})
+      .then(function(a){document.getElementById('t').textContent=a.ok?'Signed in':'Sign-in did not finish';document.getElementById('l').textContent=a.line})
+      .catch(function(){document.getElementById('t').textContent='Sign-in did not finish';document.getElementById('l').textContent='Kepler stopped waiting. Click Sign in in Kepler again.'});
+  })();
+  </script></body></html>`;
 }

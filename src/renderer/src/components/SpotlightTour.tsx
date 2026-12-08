@@ -128,14 +128,19 @@ export function SpotlightTour(): JSX.Element | null {
 
   const width = window.innerWidth;
   const height = window.innerHeight;
-  const hole = rect === null
-    ? null
-    : {
-        x: Math.max(4, rect.left - PAD),
-        y: Math.max(4, rect.top - PAD),
-        w: Math.min(width - 8, rect.width + PAD * 2),
-        h: Math.min(height - 8, rect.height + PAD * 2),
-      };
+  // Each edge is padded on its own and a side flush with the window is not padded at all: a
+  // panel that fills the window's height (the sidebar) is ringed on its own border, not 16 px past it.
+  const hole = (() => {
+    if (rect === null) return null;
+    const edge = (value: number, pad: number, flush: boolean): number => (flush ? value : value + pad);
+    const inset = 1;
+    const left = rect.left <= 2 ? inset : edge(rect.left, -PAD, false);
+    const top = rect.top <= 2 ? inset : edge(rect.top, -PAD, false);
+    const right = rect.right >= width - 2 ? width - inset : edge(rect.right, PAD, false);
+    const bottom = rect.bottom >= height - 2 ? height - inset : edge(rect.bottom, PAD, false);
+    const tall = rect.top <= 2 && rect.bottom >= height - 2;
+    return { x: left, y: top, w: (tall ? rect.right - inset : right) - left, h: bottom - top };
+  })();
 
   /** The card sits beside the hole on the step's side, kept inside the window. */
   const CARD_W = 320;

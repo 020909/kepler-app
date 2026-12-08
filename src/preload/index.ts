@@ -891,6 +891,9 @@ const bridge: KeplerBridge = {
   accountOAuth(provider) {
     return ipcRenderer.invoke('kepler:account:oauth', provider);
   },
+  accountBrowser() {
+    return ipcRenderer.invoke('kepler:account:browser');
+  },
   accountLocal() {
     return ipcRenderer.invoke('kepler:account:local');
   },
