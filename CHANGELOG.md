@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0-beta.3 — private beta (8 Dec 2026)
+
+0.9.0-beta.2 with two launch fixes, for macOS and Linux.
+
+- Prompts over 32,000 characters are refused in the composer and in the app's own handlers: "Keep prompts under 32,000 characters; attach large files by path instead."
+- Settings > Profile: Delete local data / Request account deletion signs you out on this Mac, removes the sign-in from the keychain, and opens a Privacy request to delete the account on our servers (answered within 30 days).
+
 ## 0.9.0-beta.2 — private beta (8 Dec 2026)
 
 The 0.9.0-beta.1 app with the 7 Dec redesign and the fixes since; same unsigned macOS build.
