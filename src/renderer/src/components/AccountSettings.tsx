@@ -8,6 +8,7 @@ import { KeplerMark } from './KeplerMark';
 import { Button } from './ui/button';
 
 import { SettingsRow, SettingsSection } from './ui/settings-layout';
+import { ACCOUNT_DELETION_URL } from '../../../shared/feedback-links';
 
 const RESEND_AFTER_MS = 60_000;
 
@@ -318,6 +319,24 @@ export function AccountSection(): JSX.Element {
       .then((next) => setAccount(next))
       .finally(() => setBusy(false));
   };
+  const [deletion, setDeletion] = useState<string | null>(null);
+  /**
+   * Removes the account from this Mac (the keychain item and the cached name), then opens the
+   * Privacy contact form: deleting the account on the server is a request Kyros Labs answers within
+   * 30 days, as the Privacy Policy says, not something the app can do by itself.
+   */
+  const deleteAccountData = (): void => {
+    const bridge = window.kepler;
+    setBusy(true);
+    const local = typeof bridge?.accountSignOut === 'function' ? bridge.accountSignOut().then((next) => setAccount(next)) : Promise.resolve();
+    void local
+      .then(() => setDeletion('Removed from this Mac. Finish the request in your browser; Kyros Labs answers within 30 days.'))
+      .catch(() => setDeletion('Could not remove the account from this Mac; try again, or ask in your browser.'))
+      .finally(() => {
+        setBusy(false);
+        window.open(ACCOUNT_DELETION_URL, '_blank', 'noreferrer');
+      });
+  };
   return (
     <SettingsSection id="settings-account" title="Kyros Labs account">
       {account?.state === 'signed-in' ? (
@@ -349,6 +368,16 @@ export function AccountSection(): JSX.Element {
           }
         />
       )}
+      <SettingsRow
+        data-account-row="delete"
+        title="Delete local data / Request account deletion"
+        description={deletion ?? 'Signs out and removes your sign-in and cached name from this Mac, then opens a Privacy request to delete your account on our servers. We answer within 30 days. Your projects are not touched.'}
+        control={
+          <Button variant="outline" size="sm" type="button" disabled={busy} onClick={deleteAccountData} data-account-delete>
+            Delete and request
+          </Button>
+        }
+      />
     </SettingsSection>
   );
 }
