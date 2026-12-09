@@ -28,6 +28,7 @@ import { readOperationRun, readOperationRuns, startOperationRun, type StartedOpe
 import { readProjectRules } from '../operation/context.ts';
 import { providerRefusal, readOrgPolicy } from '../org/index.ts';
 import { benchmarkById, estimateGpuMinutes } from '../../shared/model-test.ts';
+import { PROMPT_TOO_LONG, promptTooLong } from '../../shared/prompt-limit.ts';
 
 export const OPERATION_CATALOGUE = 'kepler:operation:catalogue';
 
@@ -164,6 +165,7 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
     if (prompt === '') {
       throw new Error('a run needs something to do: give it a sentence to work from');
     }
+    if (promptTooLong(prompt)) throw new Error(PROMPT_TOO_LONG);
     const root = typeof request?.root === 'string' && request.root.trim() !== '' ? request.root : null;
     const model = options.model === undefined ? null : await options.model({ root });
     /** The run's id, known to the delta sink before the first chunk can possibly arrive. */
@@ -250,6 +252,7 @@ export function registerOperationIpc(ipcMain: IpcMain, options: OperationIpcOpti
   ipcMain.handle(OPERATION_INVESTIGATE, async (event, request: { readonly prompt?: unknown; readonly root?: unknown; readonly roles?: unknown; readonly parallel?: unknown; readonly history?: unknown; readonly approvals?: unknown }): Promise<{ readonly id: string }> => {
     const prompt = typeof request?.prompt === 'string' ? request.prompt.trim() : '';
     if (prompt === '') throw new Error('an investigation needs something to find out: give it a sentence');
+    if (promptTooLong(prompt)) throw new Error(PROMPT_TOO_LONG);
     const roles = Array.isArray(request?.roles)
       ? request.roles.filter((one): one is OperationRoleId => typeof one === 'string' && (OPERATION_ROLE_IDS as readonly string[]).includes(one))
       : [];

@@ -24,6 +24,7 @@ import { SkillMenu } from './SkillMenu';
 import { episodeMention, expandMentions, insertMention, matchMentions, mentionQuery, type Mention } from './mention';
 import { matchSkills, skillPrompt, slashQuery, type SlashSkill } from './skill-slash';
 import './loop.css';
+import { PROMPT_TOO_LONG, promptTooLong } from '../../../../shared/prompt-limit';
 
 const STATION = stationById('loop');
 
@@ -355,6 +356,7 @@ export function LoopStation(): JSX.Element {
    */
   const run = (event: { preventDefault(): void }): void => {
     event.preventDefault();
+    if (promptTooLong(sentence.trim())) return;
     const skillAsk = skillPrompt(sentence, skills);
     if (skillAsk !== null) {
       if (askAgent(skillAsk)) setSentence('');
@@ -639,7 +641,7 @@ export function LoopStation(): JSX.Element {
               data-loop-run
               aria-label={intent === 'ask' ? 'Ask' : queueing ? (sentence.trim() === '' ? 'Running' : 'Queue') : 'Run'}
               title={queueing && sentence.trim() !== '' ? 'Queue: starts when this run ends' : undefined}
-              disabled={sentence.trim() === ''}
+              disabled={sentence.trim() === '' || promptTooLong(sentence.trim())}
             >
               {queueing && sentence.trim() === '' ? <span className="loop-run-spin" aria-hidden="true" /> : (
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -761,6 +763,9 @@ export function LoopStation(): JSX.Element {
               })}
             </div>
           </section>
+        ) : null}
+        {promptTooLong(sentence.trim()) ? (
+          <p className="prompt-too-long" role="alert" data-prompt-too-long>{PROMPT_TOO_LONG}</p>
         ) : null}
       </form>
 

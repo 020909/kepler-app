@@ -41,6 +41,7 @@ import { argumentProblem, observationText, ToolRefusal, type AgentTool } from '.
 import { contextSections, historyMessages, NEEDS_APPROVAL, planTools, type RunMode, type Turn } from './context.ts';
 import type { RunBudget } from './budget.ts';
 import type { OperationRole } from './roles.ts';
+import { PROMPT_TOO_LONG, promptTooLong } from '../../shared/prompt-limit.ts';
 
 export interface OperationRunDeps {
   /** Null when this build has no model: the run is recorded as such rather than looking idle. */
@@ -182,6 +183,7 @@ export function readOperationRuns(transcript: TranscriptStore, limit = 20): read
 }
 
 export function startOperationRun(request: OperationStartRequest, deps: OperationRunDeps): StartedOperationRun {
+  if (promptTooLong(request.prompt)) throw new Error(PROMPT_TOO_LONG);
   const limits = { ...OPERATION_LIMITS, ...(deps.limits ?? {}) };
   const now = deps.now ?? ((): Date => new Date());
   const millis = deps.millis ?? ((): number => Date.now());

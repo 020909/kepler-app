@@ -2976,3 +2976,11 @@ body {
 .terms-continue {
   width: 100%;
 }
+
+/* ===== Prompt limit (8 Dec 2026) =========================================== */
+
+.prompt-too-long {
+  margin: 8px 2px 0;
+  color: var(--warn);
+  font-size: var(--type-caption);
+}

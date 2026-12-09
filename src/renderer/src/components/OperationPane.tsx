@@ -28,6 +28,7 @@ import './operation.css';
 import { useSettingValue } from '@renderer/state/appearance';
 import type { OperationAskView } from '../../../shared/bridge';
 import { PlanArtifact } from './PlanArtifact';
+import { PROMPT_TOO_LONG, promptTooLong } from '../../../shared/prompt-limit';
 
 /**
  * The operation surface, on screen with its work.
@@ -432,6 +433,10 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
       return;
     }
     if (prompt.trim() === '') return;
+    if (promptTooLong(prompt.trim())) {
+      setNote(PROMPT_TOO_LONG);
+      return;
+    }
     const showSetup = (): void => {
       setAsked(prompt.trim());
       setEntries([]);
@@ -994,7 +999,7 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
             className="operation-primary operation-send"
             aria-label="Run"
             title="Run"
-            disabled={running || draft.trim() === '' || catalogue?.scripted === true}
+            disabled={running || draft.trim() === '' || promptTooLong(draft.trim()) || catalogue?.scripted === true}
             data-operation-action="run"
           >
             <ArrowUp size={16} strokeWidth={2} aria-hidden="true" />
@@ -1004,6 +1009,9 @@ export function OperationPane({ variant = 'pane' }: { readonly variant?: 'pane' 
             Stop
           </button>
         </form>
+        {promptTooLong(draft.trim()) ? (
+          <p className="prompt-too-long" role="alert" data-prompt-too-long>{PROMPT_TOO_LONG}</p>
+        ) : null}
         </>
         ) : panel === 'diffs' ? (
           <div className="operation-diffs" role="tabpanel" data-operation-panel="diffs" data-operation-diffs={proposedOf(entries).length}>
