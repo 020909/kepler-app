@@ -61,4 +61,4 @@ A human judgement is a 4 pixel hollow ring, achromatic so it can never be read a
 
 ## Licence
 
-Kepler is not open source. Every dependency is permissive and the licence ledger is Part 5 of the build spec. Geist and Geist Mono ship inside the application under the SIL Open Font License 1.1.
+Kepler is open source under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attributions. Every dependency is permissive and the licence ledger is Part 5 of the build spec. Geist and Geist Mono ship inside the application under the SIL Open Font License 1.1.
